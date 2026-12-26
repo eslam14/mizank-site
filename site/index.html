@@ -65,6 +65,7 @@ nav button.on{color:var(--pri);background:var(--soft);box-shadow:inset 0 4px 0 v
 .tag.in{background:var(--in-bg);color:var(--in-fg)}.tag.out{background:var(--out-bg);color:var(--out-fg)}.tag.open{background:var(--open-bg);color:var(--open-fg)}
 .kg{font-size:21px;font-weight:700;white-space:nowrap;text-align:left;font-variant-numeric:tabular-nums}
 .kg small{display:block;font-size:11px;color:var(--mute);font-weight:400}
+.g2d{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.g2d label{font-size:12.5px;color:var(--mute);margin:0 0 3px;display:block}.g2d input{margin:0;min-height:42px}
 .hdash{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh);margin:0 0 12px;overflow:hidden}
 .hdash .hh{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 14px;background:linear-gradient(180deg,var(--soft),var(--card));border-bottom:1px solid var(--line)}
 .hdash .hh b{font-size:16px;color:var(--pri)}.hdash .hh span{font-size:12.5px;color:var(--mute);font-variant-numeric:tabular-nums}
@@ -206,7 +207,7 @@ tr[onclick]{cursor:pointer}tr[onclick]:hover td{background:var(--soft)}
 <div id="toast"></div>
 <div id="ticket"></div>
 
-<script>window.MZ_V=103;
+<script>window.MZ_V=104;
 'use strict';
 /* ====== إعداد القاعدة الأونلاين (اختياري): ضع بيانات Supabase هنا أو من شاشة الإعداد ====== */
 const CLOUD=(window.MZ_CONFIG&&window.MZ_CONFIG.key)?window.MZ_CONFIG:{url:'https://jjzksszpkqfdbuuymszy.supabase.co',key:'sb_publishable_ZlaiRsvqPciZHOc0B2a-vw__OEEkSZn'};
@@ -1785,6 +1786,8 @@ function printCusStatement(id){
   <div class="stl" style="grid-template-columns:repeat(4,1fr)">${[['إجمالي المستلم',iss],['المصروف',sp],['المردود',ret],['الرصيد مع الموظف',cusBal(id)]].map(([k,v])=>`<div><small>${k}</small><br><b>${fmt(v,2)}</b></div>`).join('')}</div>${cusLedgerTable(rows,true)}
   <div class="ctr" style="margin-top:18px;display:flex;justify-content:space-around"><span>توقيع الموظف<br><br>............</span><span>توقيع المدير<br><br>............</span></div></div>`,'A4');
 }
+function setTD(k,v){if(!v)return;const f=S.tf;f[k]=v;f.period='custom';if(f.from>f.to){if(k==='from')f.to=f.from;else f.from=f.to}render()}
+function tabPay(k,v){S.tf[k]=v;render()}
 function setTP(k){const r=periodRange(k);S.tf={...S.tf,period:k,from:r.from,to:r.to};render()}
 function setTT(k){S.tf.tab=k;S.tf.q='';render()}
 function tabSearch(kind,v){S.tf.q=v;const w=$('pt-wrap');if(w)w.innerHTML=partySecTable(kind,S.tf,false)}
@@ -1825,6 +1828,18 @@ function secBody(tab,f,print){
     return band([[fmt(sumA(es.filter(x=>x.dir==='out'),'amount'),2),'عهد مسلَّمة في الفترة (ج.م)'],[fmt(sumA(vc,'amount'),2),'مصروف من العهد في الفترة (ج.م)'],[fmt(sumA(rows,'bal'),2),'رصيد العهد مع الموظفين حاليًا']])+
       `<p class="mute" style="font-size:13px;margin:8px 0 0">حساب العهد مستقل: تسليمها ورَدّها ومصروفاتها مش بتأثر على رصيد الخزنة العامة.</p>`+wrap('عهد الموظفين',cusSecTable(f,print))+wrap('سجل العهد (استلام ورد)',treasuryTable(es,print))+wrap('مصروفات العهد',treasuryTable(vc,print));
   }
+  if(tab==='pay'){
+    const pd=f.pd||'',pp=f.pp||'';
+    const all2=S.pay.filter(x=>inR(x.created_at,f)&&inLoc(x,eL)).map(x=>{const p=S.parties.find(q=>q.id===x.party_id),out=!p||p.kind==='supplier';return{x,out,name:x.party_name||(p&&p.name)||'—',pid:x.party_id||''}});
+    const rows=all2.filter(r=>(!pd||(pd==='out')===r.out)&&(!pp||r.pid===pp)).sort((a,b)=>String(b.x.created_at).localeCompare(String(a.x.created_at)));
+    const tin=sumA(rows.filter(r=>!r.out).map(r=>r.x),'amount'),tout=sumA(rows.filter(r=>r.out).map(r=>r.x),'amount');
+    const pm={};all2.forEach(r=>{if(r.pid&&!pm[r.pid])pm[r.pid]=r.name});
+    const bp={};rows.forEach(r=>{const k=r.pid||r.name,b=bp[k]=bp[k]||{name:r.name,out:r.out,n:0,v:0};b.n++;b.v+=r.x.amount||0});
+    const flt=print?'':`<div class="card" style="padding:10px 12px;margin:12px 0 0"><div class="seg" style="grid-template-columns:repeat(3,1fr)">${[['','الكل'],['in','تحصيل من العملاء'],['out','تسديد للموردين']].map(([k,t])=>`<button class="${pd===k?'on':''}" onclick="tabPay('pd','${k}')">${t}</button>`).join('')}</div><select style="margin-top:8px" onchange="tabPay('pp',this.value)"><option value="">كل العملاء والموردين</option>${Object.entries(pm).sort((a,b)=>a[1].localeCompare(b[1],'ar')).map(([id,n])=>`<option value="${id}" ${id===pp?'selected':''}>${esc(n)}</option>`).join('')}</select></div>`;
+    const logT=`<table style="min-width:520px"><tr><th>الوقت</th><th>البيان</th><th>المبلغ</th><th>الطريقة</th><th>الموظف</th></tr>${rows.map(r=>`<tr${print?'':` onclick="openPay('${r.x.id}')"`}><td>${dt(r.x.created_at)}</td><td><b style="color:${r.out?'var(--out-fg)':'var(--in-fg)'}">${r.out?'تسديد إلى':'تحصيل من'}</b> ${esc(r.name)} <small class="mute">#${payNo(r.x)}</small>${r.x.note?'<br><small class="mute">'+esc(r.x.note)+'</small>':''}</td><td><b>${fmt(r.x.amount,2)}</b></td><td>${METH[r.x.method]||'نقدي'}</td><td>${esc(r.x.created_by_name||'')}</td></tr>`).join('')||'<tr><td colspan="5" class="empty">لا توجد حركات سداد في هذه الفترة</td></tr>'}${rows.length>1?`<tr class="tot"><td colspan="2">الإجمالي</td><td colspan="3">تحصيل: ${fmt(tin,2)} • تسديد: ${fmt(tout,2)}</td></tr>`:''}</table>`;
+    const bpT=`<table style="min-width:420px"><tr><th>الاسم</th><th>النوع</th><th>عدد الحركات</th><th>الإجمالي</th></tr>${Object.values(bp).sort((a,b)=>b.v-a.v).map(b=>`<tr><td>${esc(b.name)}</td><td>${b.out?'مورد':'عميل'}</td><td>${fmt(b.n)}</td><td><b>${fmt(b.v,2)}</b></td></tr>`).join('')||'<tr><td colspan="4" class="empty">لا توجد حركات</td></tr>'}</table>`;
+    return band([[fmt(tin,2),'محصَّل من العملاء (ج.م)'],[fmt(tout,2),'مسدَّد للموردين (ج.م)'],[fmt(rows.length),'عدد الحركات']])+flt+wrap('الإجمالي حسب العميل / المورد',bpT)+wrap('سجل حركات السداد',logT);
+  }
   if(tab==='exp'){
     const ex=g('exp'),inc=g('inc'),both=[...ex,...inc].sort((a,b)=>String(a.t).localeCompare(String(b.t)));
     return band([[fmt(sumA(ex,'amount'),2)+'','مصروفات الفترة (ج.م)'],[fmt(sumA(inc,'amount'),2),'إيرادات أخرى (ج.م)'],[fmt(sumA(inc,'amount')-sumA(ex,'amount'),2),'الصافي']])+wrap('حسب البند',expCatTable(both))+wrap('سجل الحركات',treasuryTable(both,print));
@@ -1839,8 +1854,9 @@ function vTreasury(){
   const f=S.tf;if(!f.tab)f.tab='sum';
   const today=dayKey(new Date()),eL=effLoc(),lock=S.locks.find(l=>(l.day||l.id)===today&&(l.location_id||'')===eL),locks=[...S.locks].sort((a,b)=>b.id.localeCompare(a.id)).slice(0,15);
   return `<div class="card"><div class="seg" style="grid-template-columns:repeat(3,1fr)">${['today','week','month'].map(k=>`<button class="${f.period===k?'on':''}" onclick="setTP('${k}')">${PERLBL[k]}</button>`).join('')}</div>
+  <div class="g2d"><div><label>من تاريخ</label><input type="date" value="${f.from||today}" max="${today}" onchange="setTD('from',this.value)"></div><div><label>إلى تاريخ</label><input type="date" value="${f.to||today}" max="${today}" onchange="setTD('to',this.value)"></div></div>
   ${locsOn()&&can.all()?`<div style="margin-top:8px">${locSel(S.tf.loc||'','setTL')}</div>`:''}
-  <div class="seg" style="grid-template-columns:repeat(5,1fr);margin-top:8px">${[['sum','الملخص'],['cust','العملاء'],['supp','الموردين'],['exp','المصروفات'],['cus','العهد']].map(([k,t])=>`<button class="${f.tab===k?'on':''}" onclick="setTT('${k}')">${t}</button>`).join('')}</div></div>
+  <div class="seg" style="grid-template-columns:repeat(3,1fr);margin-top:8px">${[['sum','الملخص'],['cust','العملاء'],['supp','الموردين'],['pay','السداد'],['exp','المصروفات'],['cus','العهد']].map(([k,t])=>`<button class="${f.tab===k?'on':''}" onclick="setTT('${k}')">${t}</button>`).join('')}</div></div>
   ${lock?`<div class="banner"><span>يومية ${today}${lock.location_name?' ('+esc(lock.location_name)+')':''} مقفولة بواسطة ${esc(lock.locked_by||'')}</span>${can.admin()?`<button class="btn2" onclick="unlockDay('${lock.id}')">فتح اليومية</button>`:''}</div>`:''}
   <div class="acts" style="margin:0 0 12px">${can.weigh()?`<button class="btn2" onclick="expForm('expense')">مصروف جديد</button><button class="btn2" onclick="expForm('income')">إيراد آخر</button>`:''}${can.admin()&&f.tab==='cus'?`<button class="btn" onclick="cusForm('issue','')">＋ تسليم عهدة لموظف</button>`:''}<button class="btn2" onclick="printTreasury('${f.tab}')">طباعة هذا القسم (A4)</button><button class="btn2" onclick="printTreasury('all')">طباعة التقرير الكامل</button>${can.admin()&&!lock&&(!locsOn()||eL)?`<button class="btn2" onclick="closeDay('${today}')">إقفال اليوم</button>`:''}</div>
   ${secBody(f.tab,f,false)}
@@ -1897,9 +1913,9 @@ function printZ(day){
 }
 function setTL(v){S.tf.loc=v;render()}
 function printTreasury(tab){
-  const f=S.tf,names={sum:'ملخص الخزنة',cust:'خزنة العملاء',supp:'خزنة الموردين',exp:'المصروفات والإيرادات',cus:'عهد الموظفين'};
+  const f=S.tf,names={sum:'ملخص الخزنة',cust:'خزنة العملاء',supp:'خزنة الموردين',exp:'المصروفات والإيرادات',cus:'عهد الموظفين',pay:'حركات السداد'};
   const head=t=>`<h2>${esc(S.set.company)} — ${t}</h2><div class="ctr">${effLoc()?'موقع: '+esc(locName(effLoc()))+' — ':''}تقرير ${PERLBL[f.period]||'مخصص'} — من ${f.from||'البداية'} إلى ${f.to||'اليوم'} • طُبع ${dt(new Date())} • بواسطة ${esc(S.user.name)}</div>`;
-  doPrint((tab==='all'?['sum','cust','supp','exp','cus']:[tab||'sum']).map(t=>`<div class="copy">${head(names[t])}${secBody(t,f,true)}</div>`).join(''),'A4');
+  doPrint((tab==='all'?['sum','cust','supp','pay','exp','cus']:[tab||'sum']).map(t=>`<div class="copy">${head(names[t])}${secBody(t,f,true)}</div>`).join(''),'A4');
 }
 function openPay(pid,fresh){
   const x=S.pay.find(q=>q.id===pid);if(!x)return;
