@@ -207,7 +207,7 @@ tr[onclick]{cursor:pointer}tr[onclick]:hover td{background:var(--soft)}
 <div id="toast"></div>
 <div id="ticket"></div>
 
-<script>window.MZ_V=108;
+<script>window.MZ_V=109;
 'use strict';
 /* ====== إعداد القاعدة الأونلاين (اختياري): ضع بيانات Supabase هنا أو من شاشة الإعداد ====== */
 const CLOUD=(window.MZ_CONFIG&&window.MZ_CONFIG.key)?window.MZ_CONFIG:{url:'https://jjzksszpkqfdbuuymszy.supabase.co',key:'sb_publishable_ZlaiRsvqPciZHOc0B2a-vw__OEEkSZn'};
@@ -1467,7 +1467,7 @@ const locs=()=>{const a=S.set.locations||[];return S.user&&S.user.role==='manage
 const locsOn=()=>locs().length>0;
 const curLocId=()=>{try{if(mgrMulti()){const v=localStorage.getItem('mz_loc')||'';return myLocIds().includes(v)?v:''}if(S.user&&S.user.role!=='admin'&&S.user.role!=='viewer'&&S.user.location_id&&locs().some(l=>l.id===S.user.location_id))return S.user.location_id;const v=localStorage.getItem('mz_loc')||'';return locs().some(l=>l.id===v)?v:''}catch(e){return ''}};
 const MGMT='__mgmt',isMgmt=()=>{try{return localStorage.getItem('mz_loc')===MGMT}catch(e){return false}};
-const locParty=()=>{const l=locs().find(x=>x.id===curLocId());return l&&l.party_id?S.parties.find(p=>p.id===l.party_id)||null:null};
+const locParty=id=>{const l=locs().find(x=>x.id===(id===undefined?curLocId():id));return l&&l.party_id?S.parties.find(p=>p.id===l.party_id)||null:null};
 const locCode=id=>{const l=locs().find(x=>x.id===id);return l&&l.code?String(l.code):''};
 const devCode=()=>{try{if(S.user&&S.user.emp_code)return S.user.emp_code;let c=localStorage.getItem('mz_dev');if(!c){c='ABCDEFGHJKLMNPQRSTUVWXYZ'[Math.floor(Math.random()*24)];localStorage.setItem('mz_dev',c)}return c}catch(e){return''}};
 const nextDevSeq=()=>{const c=devCode();let m=0;try{m=+localStorage.getItem('mz_ds_'+c)||0}catch(e){}S.w.forEach(r=>{if(r.device===c&&r.dev_seq>m)m=r.dev_seq});m++;try{localStorage.setItem('mz_ds_'+c,m)}catch(e){}return m};
@@ -1477,7 +1477,18 @@ const nextLocSeq=(id0)=>{const id=id0===undefined?curLocId():id0;if(!id)return n
 const locName=id=>{const l=locs().find(x=>x.id===id);return l?l.name:''};
 const locTag=(id)=>{if(!locsOn())return{};if(id===undefined)id=curLocId();return{location_id:id||null,location_name:locName(id)||null}};
 const dLoc=()=>locsOn()?((S.draft&&S.draft.loc!==undefined)?S.draft.loc:curLocId()):'';
-function onLoc(v){D('loc',v);if($('sup-name'))$('sup-name').value=locName(v)||'';calc()}
+function onLoc(v){
+  const prev=S.draft?S.draft.loc:'',pp=prev?locParty(prev):null;
+  D('loc',v);if($('sup-name'))$('sup-name').value=locName(v)||'';
+  const lp=locParty(v);
+  if(S.draft){
+    const k=S.draft.kind==='in'?'peer_id':'party_id';
+    if(lp&&(k==='peer_id'||!S.draft.party_id||(pp&&S.draft.party_id===pp.id)))D(k,lp.id);
+    else if(!lp&&pp&&S.draft[k]===pp.id&&(k==='peer_id'||S.draft.kind==='out'))D(k,'');
+    if($('f-party')&&$('f-peer'))fillParties();
+  }
+  calc()
+}
 function addPartyQuick(){S.addFor=1;partyForm('');const k=$('pk');if(k)k.value=S.draft.kind==='in'?'supplier':'customer'}
 const lockKey=(d,l)=>l?l+'@'+d:d;
 const vLoc=()=>locsOn()&&can.all()?(S.vloc||''):'';
