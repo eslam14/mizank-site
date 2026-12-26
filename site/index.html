@@ -512,6 +512,17 @@ function relayCard(){
   ${L.map(x=>`<div class="urow"><span>${esc(x.n)}</span><span class="tag ${relayOn(x.k==='main'?'':x.k)?'in':'open'}">${relayOn(x.k==='main'?'':x.k)?'الوسيط متصل'+((S.relayInfo&&S.relayInfo[relayKey(x.k==='main'?'':x.k)]&&S.relayInfo[relayKey(x.k==='main'?'':x.k)]!=='ok')?' • DVR: '+esc(S.relayInfo[relayKey(x.k==='main'?'':x.k)]):''):'غير متصل'}</span></div>`).join('')}
   <div class="acts"><button class="btn2" onclick="loadRelay().then(()=>render())">تحديث الحالة</button>${window.MZ_HELPER?'<button class="btn2" onclick="findDvr()">🔎 ابحث عن الـDVR الآن</button>':''}</div></div>`;
 }
+const USG_LIM={db:500*1048576,st:1073741824};
+function usageCard(){
+  if(S.mode!=='cloud'||!can.admin())return'';
+  const u=S.usage,mb=b=>(b/1048576).toFixed(b<10485760?1:0)+' ميجا',bar=(v,l)=>{const p=Math.min(100,v/l*100);return `<div style="background:#e6ebe7;border-radius:8px;height:12px;overflow:hidden;margin:4px 0 2px"><div style="width:${p.toFixed(1)}%;height:100%;background:${p>85?'#b3261e':p>60?'#B8923A':'#24502F'}"></div></div><div class="mute" style="font-size:12px">${mb(v)} من ${mb(l)} (${p.toFixed(1)}%)</div>`};
+  let est='';if(u&&u.weighings>=20&&u.storage_bytes>0){const per=u.storage_bytes/u.weighings,left=Math.max(0,Math.floor((USG_LIM.st-u.storage_bytes)/per));est=`<p class="mute" style="font-size:13px">متوسط الصور للوزنة: ${(per/1024).toFixed(0)} ك.ب — تكفي تقريبًا لـ <b>${fmt(left)}</b> وزنة كمان.</p>`}
+  return `<div class="card"><b>المساحة المستخدمة على السيرفر</b>${u?`<div style="margin-top:8px"><span style="font-size:14px">الصور (${fmt(u.files)} صورة)</span>${bar(u.storage_bytes,USG_LIM.st)}</div><div style="margin-top:8px"><span style="font-size:14px">قاعدة البيانات (${fmt(u.weighings)} وزنة)</span>${bar(u.db_bytes,USG_LIM.db)}</div>${est}`:'<p class="mute" style="font-size:13px">دوس "تحديث" لعرض المساحة.</p>'}
+  <div class="acts"><button class="btn2" onclick="usageLoad()">🔄 تحديث</button></div><p class="mute" style="font-size:12px">الحدود المعروضة هي حدود الباقة المجانية (صور 1 جيجا، بيانات 500 ميجا).</p></div>`;
+}
+async function usageLoad(){
+  try{const r=await Cloud.sb._json('/rest/v1/rpc/usage_stats',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'},true);if(r.error)throw r.error;S.usage=r.data;render()}catch(e){toast('❌ '+(e.message||e),1)}
+}
 function bkCloudCard(){
   if(S.mode!=='cloud'||!can.admin())return'';
   const b=S.bkState,rows=S.bkRows||[];
@@ -2551,6 +2562,7 @@ function vMore(){
   ${adm?manFixedCard():''}
   ${adm?bkCard():''}
   ${adm?relayCard():''}
+  ${adm?usageCard():''}
   ${adm?bkCloudCard():''}
   <div class="card"><b>المراجعة</b><div class="acts"><button class="btn2" onclick="openAudit()">سجل التدقيق</button><button class="btn2" onclick="notifyPerm()">تفعيل إشعارات المتصفح</button></div></div>
   <div class="card"><b>نسخة احتياطية</b><div class="acts"><button class="btn2" onclick="backup()">تنزيل نسخة</button><button class="btn2" onclick="$('rest').click()">استرجاع</button><input type="file" id="rest" accept=".json" hidden onchange="restore(event)"></div></div>`:''}`;
@@ -2638,7 +2650,7 @@ boot();
 <script>try{if(window.AndroidPrint&&window.AndroidPrint.print){window.print=function(){window.AndroidPrint.print()}}
 /* ===== إشعارات التحديث: الموقع + تطبيق الأندرويد ===== */
 (function(){
-  window.MZ_V=100;
+  window.MZ_V=101;
   if(!/^https?:$/.test(location.protocol))return;
   function banner(id,msg,btn,fn,bottom){
     if(document.getElementById(id)||sessionStorage.getItem('x_'+id))return;
