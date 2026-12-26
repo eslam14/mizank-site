@@ -152,8 +152,8 @@ tr[onclick]{cursor:pointer}tr[onclick]:hover td{background:var(--soft)}
   body{padding:0;background:#fff}
   body>*:not(#ticket){display:none!important}
   #ticket{display:block!important;color:#000;background:#fff;font-family:Tahoma,Arial,sans-serif;margin:0 auto}
-  #ticket.p80{width:72mm;font-size:13px;padding:2mm 0}
-  #ticket.p58{width:48mm;font-size:11px;padding:2mm 0}
+  #ticket.p80{width:72mm;font-size:13px;padding:1mm 0;line-height:1.28}
+  #ticket.p58{width:48mm;font-size:11px;padding:1mm 0;line-height:1.28}
   #ticket.pA4{width:100%;font-size:15px;font-weight:600;line-height:1.5;font-family:'Segoe UI',Tahoma,Arial,sans-serif}
   #ticket.pA4 table{font-size:14px!important}
   #ticket.pA4 td{border-bottom:1px solid #555;padding:5px 4px;color:#000;font-weight:600}
@@ -162,11 +162,14 @@ tr[onclick]{cursor:pointer}tr[onclick]:hover td{background:var(--soft)}
   #ticket.pA4 tr{page-break-inside:avoid}
   #ticket.pA4 thead{display:table-header-group}
   #ticket .copy{page-break-after:always}
-  #ticket img.plogo{display:block;margin:0 auto 3px;width:17mm;height:17mm;object-fit:contain}
+  #ticket img.plogo{display:block;margin:0 auto 1px;width:12mm;height:12mm;object-fit:contain}
   #ticket.pA4 img.plogo{width:24mm;height:24mm}
-  #ticket.p58 img.plogo{width:14mm;height:14mm}
-  #ticket.p80 .copy,#ticket.p58 .copy{border:2px solid #000;outline:1px solid #000;outline-offset:2px;border-radius:3mm;padding:2.5mm;margin:1mm 0}
-  #ticket.p80 td:first-child{width:36%}
+  #ticket.p58 img.plogo{width:10mm;height:10mm}
+  #ticket.p80 .copy,#ticket.p58 .copy{border:2px solid #000;outline:1px solid #000;outline-offset:2px;border-radius:3mm;padding:1.8mm 2.2mm;margin:1mm 0}
+  #ticket.p80 td:first-child{width:40%}
+  #ticket.p80 td,#ticket.p58 td{padding:1.5px 2px!important}
+  #ticket.p80 tr.tot td,#ticket.p58 tr.tot td{font-size:1em}
+  #ticket.p80 h2,#ticket.p58 h2{margin:0 0 3px}
   #ticket.p80 .copy,#ticket.p58 .copy{break-inside:avoid;page-break-inside:avoid}
   #ticket.pA4 h2{border-bottom:3px double #000;padding-bottom:6px;margin-bottom:10px}
   #ticket .copy:last-child{page-break-after:auto}
@@ -207,7 +210,7 @@ tr[onclick]{cursor:pointer}tr[onclick]:hover td{background:var(--soft)}
 <div id="toast"></div>
 <div id="ticket"></div>
 
-<script>window.MZ_V=109;
+<script>window.MZ_V=110;
 'use strict';
 /* ====== إعداد القاعدة الأونلاين (اختياري): ضع بيانات Supabase هنا أو من شاشة الإعداد ====== */
 const CLOUD=(window.MZ_CONFIG&&window.MZ_CONFIG.key)?window.MZ_CONFIG:{url:'https://jjzksszpkqfdbuuymszy.supabase.co',key:'sb_publishable_ZlaiRsvqPciZHOc0B2a-vw__OEEkSZn'};
@@ -1131,7 +1134,7 @@ function barcodeSvg(txt,h){
   for(const w of bars){const n=+w;if(bar)rects+=`<rect x="${x}" y="0" width="${n}" height="1" />`;x+=n;bar=!bar}
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${x+Q} 1" preserveAspectRatio="none" style="width:100%;height:${h||46}px;display:block" fill="#000" shape-rendering="crispEdges">${rects}</svg>`;
 }
-const barcodeBlock=no=>no?`<div style="margin:6px 4px 2px;padding:0 2px">${barcodeSvg(no,46)}<div class="ctr" style="font-family:monospace;font-size:1.05em;letter-spacing:2px;font-weight:700;margin:2px 0 0;direction:ltr">${esc(no)}</div></div>`:'';
+const barcodeBlock=no=>no?`<div style="margin:3px 4px 1px;padding:0 2px">${barcodeSvg(no,34)}<div class="ctr" style="font-family:monospace;font-size:1.05em;letter-spacing:2px;font-weight:700;margin:2px 0 0;direction:ltr">${esc(no)}</div></div>`:'';
 function findBySerial(v){
   v=String(v||'').trim();if(!v)return null;
   const n=s=>String(s).replace(/\D/g,'');
@@ -1260,7 +1263,7 @@ const PLOGO='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMgAAADICAIAAAAiOjnJA
 const BTC={get(){try{return JSON.parse(localStorage.getItem('mz_bt')||'{}')}catch(e){return{}}},set(o){try{localStorage.setItem('mz_bt',JSON.stringify({...BTC.get(),...o}))}catch(e){}}};
 const hasBT=()=>!!(window.AndroidPrint&&window.AndroidPrint.btPrint);
 const btOn=()=>hasBT()&&!!BTC.get().on&&!!BTC.get().addr;
-const BT_CSS=`.btr,.btr *{box-sizing:border-box}.btr{line-height:1.4;font-variant-numeric:normal;background:#fff;color:#000;font-family:Tahoma,Arial,sans-serif;direction:rtl;padding:4px 0}.btr .copy{border:2px solid #000;border-radius:8px;padding:6px;box-sizing:border-box}.btr h2{text-align:center;margin:0 0 6px;font-size:1.25em}.btr h3{margin:14px 0 6px;font-size:1.05em}.btr table{width:100%;border-collapse:collapse;font-size:1em}.btr td,.btr th{font-size:1em;line-height:1.4;border-bottom:1px dashed #555;padding:3px 2px;color:#000;vertical-align:top;text-align:right;font-weight:600}.btr th{border-bottom:2px solid #000;font-weight:700}.btr td:last-child{text-align:left;font-weight:700}.btr tr.tot td{border-top:2px solid #000;font-size:1.1em}.btr.w80 td:first-child{width:36%}.btr .ctr{text-align:center}.btr .blank{display:inline-block;min-width:76px;border-bottom:1px solid #000;height:1.3em}.btr img.plogo{display:block;margin:0 auto 3px;width:64px;height:64px;object-fit:contain}.btr img{width:128px;height:94px;object-fit:cover}.btr .stl{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0}.btr .stl div{border:1px solid #000;padding:6px;text-align:center}`;
+const BT_CSS=`.btr,.btr *{box-sizing:border-box}.btr{line-height:1.25;font-variant-numeric:normal;background:#fff;color:#000;font-family:Tahoma,Arial,sans-serif;direction:rtl;padding:4px 0}.btr .copy{border:2px solid #000;border-radius:8px;padding:5px;box-sizing:border-box}.btr h2{text-align:center;margin:0 0 3px;font-size:1.25em}.btr h3{margin:14px 0 6px;font-size:1.05em}.btr table{width:100%;border-collapse:collapse;font-size:1em}.btr td,.btr th{font-size:1em;line-height:1.25;border-bottom:1px dashed #555;padding:1.5px 2px;color:#000;vertical-align:top;text-align:right;font-weight:600}.btr th{border-bottom:2px solid #000;font-weight:700}.btr td:last-child{text-align:left;font-weight:700}.btr tr.tot td{border-top:2px solid #000;font-size:1em}.btr.w80 td:first-child{width:40%}.btr .ctr{text-align:center}.btr .blank{display:inline-block;min-width:76px;border-bottom:1px solid #000;height:1.3em}.btr img.plogo{display:block;margin:0 auto 1px;width:48px;height:48px;object-fit:contain}.btr img{width:128px;height:94px;object-fit:cover}.btr .stl{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0}.btr .stl div{border:1px solid #000;padding:6px;text-align:center}`;
 async function htmlToPngs(html,w){
   const cssW=w==='58'?181:272,dots=w==='58'?384:576,fs=w==='58'?11:13,tmp=document.createElement('div'),B=BTC.get(),mg=Math.max(0,Math.min(20,B.mg==null?3:+B.mg||0)),minH=Math.max(0,+B.minh||0),pxmm=cssW/(dots/8);
   tmp.innerHTML=html;const copies=[...tmp.querySelectorAll('.copy')],list=copies.length?copies:[tmp],out=[];
