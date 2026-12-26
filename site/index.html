@@ -210,7 +210,7 @@ tr[onclick]{cursor:pointer}tr[onclick]:hover td{background:var(--soft)}
 <div id="toast"></div>
 <div id="ticket"></div>
 
-<script>window.MZ_V=113;
+<script>window.MZ_V=114;
 'use strict';
 /* ====== إعداد القاعدة الأونلاين (اختياري): ضع بيانات Supabase هنا أو من شاشة الإعداد ====== */
 const CLOUD=(window.MZ_CONFIG&&window.MZ_CONFIG.key)?window.MZ_CONFIG:{url:'https://jjzksszpkqfdbuuymszy.supabase.co',key:'sb_publishable_ZlaiRsvqPciZHOc0B2a-vw__OEEkSZn'};
@@ -860,7 +860,7 @@ function stockNote(c){
   const dn=S.w.filter(r=>r.status==='done'&&r.kind===kd&&r.material_id===d.material_id&&r.id!==ex&&inLoc(r,L)&&dayKey(r.created_at)===tk);
   const tot=dn.reduce((q,r)=>q+(r.payable||0),0),g={};dn.forEach(r=>{const k=r.grade_name||'بدون درجة';g[k]=(g[k]||0)+(r.payable||0)});
   const gs=Object.keys(g).sort((x,y)=>gradeOrder(x)-gradeOrder(y));
-  el.innerHTML=`<div class="mute" style="margin-top:8px;font-size:13px">${kd==='in'?'وارد':'صادر'} اليوم${L?' — <b>'+esc(locName(L))+'</b>':''}${mm?' — '+esc(mm.name):''}: <b>${fmt(tot,1)} كجم</b> (${fmt(dn.length)} وزنة)${gs.map(k=>`<br>• ${esc(k)}: <b>${fmt(g[k],1)} كجم</b>`).join('')}</div>`;
+  el.innerHTML=`<div class="mute" style="margin-top:8px;font-size:13px">${kd==='in'?'وارد':'صادر'} اليوم${L?' — <b>'+esc(locName(L))+'</b>':' — <b>كل المواقع</b>'}${mm?' — '+esc(mm.name):''}: <b>${fmt(tot,1)} كجم</b> (${fmt(dn.length)} وزنة)${gs.map(k=>`<br>• ${esc(k)}: <b>${fmt(g[k],1)} كجم</b>`).join('')}</div>`;
 }
 function onMat(id){
   D('material_id',id);applyPrice();
