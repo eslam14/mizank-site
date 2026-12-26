@@ -65,6 +65,24 @@ nav button.on{color:var(--pri);background:var(--soft);box-shadow:inset 0 4px 0 v
 .tag.in{background:var(--in-bg);color:var(--in-fg)}.tag.out{background:var(--out-bg);color:var(--out-fg)}.tag.open{background:var(--open-bg);color:var(--open-fg)}
 .kg{font-size:21px;font-weight:700;white-space:nowrap;text-align:left;font-variant-numeric:tabular-nums}
 .kg small{display:block;font-size:11px;color:var(--mute);font-weight:400}
+.hdash{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh);margin:0 0 12px;overflow:hidden}
+.hdash .hh{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 14px;background:linear-gradient(180deg,var(--soft),var(--card));border-bottom:1px solid var(--line)}
+.hdash .hh b{font-size:16px;color:var(--pri)}.hdash .hh span{font-size:12.5px;color:var(--mute);font-variant-numeric:tabular-nums}
+.hdash .hb{padding:12px 14px;display:grid;gap:10px}
+.hdash .chips{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.hdash .chips button{background:var(--soft);color:var(--mute);border:1.5px solid var(--line);font-size:14px;padding:9px 4px;min-height:40px;border-radius:10px}
+.hdash .chips button.on{background:var(--pri);color:var(--on-pri);border-color:var(--pri)}
+.hdash .g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.hdash label{font-size:12.5px;color:var(--mute);margin:0 0 3px;display:block}
+.hdash input,.hdash select{margin:0;min-height:42px}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 14px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;box-shadow:var(--sh);border-inline-start:5px solid var(--pri);min-width:0}
+.kpi small{display:block;color:var(--mute);font-size:12.5px}
+.kpi b{display:block;white-space:nowrap;font-size:24px;color:var(--text);font-weight:800;font-variant-numeric:tabular-nums;line-height:1.35;margin-top:1px}
+.kpi b u{text-decoration:none;font-size:12px;color:var(--mute);font-weight:500;margin-inline-start:4px}
+.kpi i{display:block;font-style:normal;font-size:12px;color:var(--mute);margin-top:1px}
+.kpi.in{border-inline-start-color:var(--ok)}.kpi.out{border-inline-start-color:var(--hi)}.kpi.cash{border-inline-start-color:#3D6FA8}
+.kpi.wide{grid-column:1/-1}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));background:var(--card);border:1px solid var(--line);border-top:4px solid var(--hi);border-radius:var(--r);overflow:hidden;margin-bottom:14px;box-shadow:var(--sh)}
 .stat{padding:15px 16px;box-shadow:0 0 0 .5px var(--line)}
 .stat b{display:block;font-size:24px;color:var(--pri);font-weight:700;font-variant-numeric:tabular-nums;line-height:1.3}
@@ -188,7 +206,7 @@ tr[onclick]{cursor:pointer}tr[onclick]:hover td{background:var(--soft)}
 <div id="toast"></div>
 <div id="ticket"></div>
 
-<script>window.MZ_V=102;
+<script>window.MZ_V=103;
 'use strict';
 /* ====== إعداد القاعدة الأونلاين (اختياري): ضع بيانات Supabase هنا أو من شاشة الإعداد ====== */
 const CLOUD=(window.MZ_CONFIG&&window.MZ_CONFIG.key)?window.MZ_CONFIG:{url:'https://jjzksszpkqfdbuuymszy.supabase.co',key:'sb_publishable_ZlaiRsvqPciZHOc0B2a-vw__OEEkSZn'};
@@ -542,7 +560,7 @@ function gBreak(list,val){
   return e.length?`<div style="margin-top:6px;padding-top:5px;border-top:1px dashed var(--line,#ccc);font-size:12px;line-height:1.6;font-weight:600">${e.map(([k,v])=>`<div style="display:flex;justify-content:space-between;gap:6px"><span style="display:inline">${esc(k)}</span><span>${fmt(v)}</span></div>`).join('')}</div>`:'';
 }
 function homeQty(done,from,to,print){
-  const t=from,rg=print&&(from!==to||from!==dayKey(new Date())),L=rg?['رصيد أول الفترة','وارد الفترة','منصرف الفترة','الرصيد آخر الفترة']:['رصيد صباح اليوم','وارد اليوم','منصرف اليوم','الرصيد الحالي'];
+  const t=from,rg=(from!==to||from!==dayKey(new Date())),L=rg?['رصيد أول الفترة','وارد الفترة','منصرف الفترة','الرصيد آخر الفترة']:['رصيد صباح اليوم','وارد اليوم','منصرف اليوم','الرصيد الحالي'];
   const m={};done.forEach(r=>{const k=r.grade_name||'بدون درجة',g=m[k]=m[k]||{o:0,i:0,x:0},q=r.payable||0,d=dayKey(r.created_at);
     if(d<from)g.o+=r.kind==='in'?q:-q;else if(d<=to){if(r.kind==='in')g.i+=q;else g.x+=q}});
   const rows=Object.entries(m).map(([k,g])=>({k,...g,b:g.o+g.i-g.x})).filter(x=>x.o||x.i||x.x||x.b).sort((a,b)=>gradeOrder(a.k)-gradeOrder(b.k)||a.k.localeCompare(b.k,'ar'));
@@ -583,22 +601,40 @@ function homeOpenHtml(open){
   return a.map(r=>recCard(r)+(can.weigh()?`<button class="btn2" style="margin:-4px 0 12px;width:100%" onclick="startComplete('${r.id}')">إتمام الوزنة الثانية — ${esc(r.plate)}</button>`:'')).join('')||`<div class="empty">${open.length?'مفيش شاحنة بالرقم ده':'لا توجد شاحنات في الانتظار'}</div>`;
 }
 function homeOpenSearch(v){S.hq=v;const b=$('hopen');if(b)b.innerHTML=homeOpenHtml(S._hopen||[]);hydrate(b)}
+const hRange=()=>{const t=dayKey(new Date()),f=S.hf||(S.hf={per:'today',from:t,to:t});return f};
+function hPer(per){
+  const t=dayKey(new Date()),f=hRange();f.per=per;
+  if(per==='yest'){const d=new Date();d.setDate(d.getDate()-1);f.from=f.to=dayKey(d)}
+  else if(per==='today'){f.from=f.to=t}
+  else{const r=periodRange(per);f.from=r.from;f.to=r.to}
+  render();
+}
+function hDate(k,v){const f=hRange();if(!v)return;f[k]=v;f.per='custom';if(f.from>f.to){if(k==='from')f.to=f.from;else f.from=f.to}render()}
+const hFmt=d=>{try{return new Date(d+'T12:00:00').toLocaleDateString('ar-EG',{day:'numeric',month:'long',year:'numeric'})}catch(e){return d}};
 function homeFilter(){
-  const gs=[...new Set([...S.set.grades.map(g=>g.name),...S.w.filter(r=>r.status==='done').map(r=>r.grade_name||'بدون درجة')])];
-  const lc=locsOn()&&can.all()?`<div><label style="font-size:13px">الموقع</label><select onchange="setVLoc(this.value)"><option value="">كل المواقع</option>${locs().map(l=>`<option value="${l.id}" ${l.id===(S.vloc||'')?'selected':''}>${esc(l.name)}</option>`).join('')}</select></div>`:'';
-  return `<div class="card" style="padding:8px 12px;margin:0 0 10px;display:grid;grid-template-columns:${lc?'1fr 1fr':'1fr'};gap:8px">${lc}<div><label style="font-size:13px">الدرجة</label><select onchange="S.hg=this.value;render()"><option value="">كل الدرجات</option>${gs.map(g=>`<option value="${esc(g)}" ${g===(S.hg||'')?'selected':''}>${esc(g)}</option>`).join('')}</select></div></div>`;
+  const gs=[...new Set([...S.set.grades.map(g=>g.name),...S.w.filter(r=>r.status==='done').map(r=>r.grade_name||'بدون درجة')])],f=hRange();
+  const lc=locsOn()&&can.all()?`<div><label>الموقع</label><select onchange="setVLoc(this.value)"><option value="">كل المواقع</option>${locs().map(l=>`<option value="${l.id}" ${l.id===(S.vloc||'')?'selected':''}>${esc(l.name)}</option>`).join('')}</select></div>`:'';
+  const chip=(k,n)=>`<button class="${f.per===k?'on':''}" onclick="hPer('${k}')">${n}</button>`;
+  return `<div class="hdash"><div class="hh"><b>لوحة المتابعة</b><span>${f.from===f.to?hFmt(f.from):'من '+hFmt(f.from)+' إلى '+hFmt(f.to)}</span></div><div class="hb">
+    <div class="chips">${chip('today','اليوم')}${chip('yest','أمس')}${chip('week','الأسبوع')}${chip('month','الشهر')}</div>
+    <div class="g2"><div><label>من تاريخ</label><input type="date" value="${f.from}" max="${dayKey(new Date())}" onchange="hDate('from',this.value)"></div><div><label>إلى تاريخ</label><input type="date" value="${f.to}" max="${dayKey(new Date())}" onchange="hDate('to',this.value)"></div></div>
+    <div class="g2" style="grid-template-columns:${lc?'1fr 1fr':'1fr'}">${lc}<div><label>الدرجة</label><select onchange="S.hg=this.value;render()"><option value="">كل الدرجات</option>${gs.map(g=>`<option value="${esc(g)}" ${g===(S.hg||'')?'selected':''}>${esc(g)}</option>`).join('')}</select></div></div>
+  </div></div>`;
 }
 function vHome(){
-  const t=dayKey(new Date()),hl=locsOn()?(can.all()?vLoc():curLocId()):'',HW=S.w.filter(r=>inLoc(r,hl)),hg=S.hg||'',gOk=r=>!hg||(r.grade_name||'بدون درجة')===hg,done=HW.filter(r=>r.status==='done'&&gOk(r)),today=done.filter(r=>dayKey(r.created_at)===t),open=HW.filter(r=>r.status==='open');
-  const sum=(a,k)=>a.reduce((s,r)=>s+(r[k]||0),0);
-  return alertsCard()+bkStatusCard()+homeFilter()+`<div class="stats">
-    <div class="stat"><b>${fmt(today.length)}</b><span>وزنات اليوم</span>${gBreak(today,r=>1)}</div>
-    <div class="stat"><b>${fmt(sum(today,'payable'))}</b><span>صافي اليوم (كجم)</span>${gBreak(today,r=>r.payable||0)}</div>
-    <div class="stat"><b>${fmt(sum(today.filter(r=>r.kind==='in'),'payable'))}</b><span>وارد اليوم (كجم)</span>${gBreak(today.filter(r=>r.kind==='in'),r=>r.payable||0)}</div>
-    <div class="stat"><b>${fmt(sum(today.filter(r=>r.kind==='out'),'payable'))}</b><span>منصرف اليوم (كجم)</span>${gBreak(today.filter(r=>r.kind==='out'),r=>r.payable||0)}</div>
-    <div class="stat"><b>${fmt(done.reduce((a,r)=>a+(r.kind==='in'?1:-1)*(r.payable||0),0))}</b><span>رصيد المخزون (كجم)</span>${gBreak(done,r=>(r.kind==='in'?1:-1)*(r.payable||0))}</div>
-    <div class="stat"><b>${fmt(cashBalance(),2)}</b><span>رصيد الخزنة (نقدي)</span></div>${S.cus.some(x=>x.employee_id===S.user.id)?`<div class="stat"><b>${fmt(cusBal(S.user.id),2)}</b><span>رصيد عهدتي</span></div>`:''}</div>
-    ${homeQty(done,t,t)}
+  const t=dayKey(new Date()),hl=locsOn()?(can.all()?vLoc():curLocId()):'',HW=S.w.filter(r=>inLoc(r,hl)),hg=S.hg||'',gOk=r=>!hg||(r.grade_name||'بدون درجة')===hg,done=HW.filter(r=>r.status==='done'&&gOk(r)),open=HW.filter(r=>r.status==='open');
+  const F=hRange(),today=done.filter(r=>inR(r.created_at,F)),one=F.from===F.to&&F.from===t,P=one?'اليوم':'الفترة';
+  const sum=(a,k)=>a.reduce((s,r)=>s+(r[k]||0),0),tin=today.filter(r=>r.kind==='in'),tout=today.filter(r=>r.kind==='out');
+  const kpi=(cls,l,v,u,sub,extra)=>`<div class="kpi ${cls||''}"><small>${l}</small><b>${v}${u?`<u>${u}</u>`:''}</b>${sub?`<i>${sub}</i>`:''}${extra||''}</div>`;
+  return alertsCard()+bkStatusCard()+homeFilter()+`<div class="kpis">
+    ${kpi('',`وزنات ${P}`,fmt(today.length),'وزنة','',gBreak(today,r=>1))}
+    ${kpi('',`صافي ${P}`,fmt(sum(today,'payable')),'كجم','',gBreak(today,r=>r.payable||0))}
+    ${kpi('in',`وارد ${P}`,fmt(sum(tin,'payable')),'كجم',fmt(tin.length)+' وزنة',gBreak(tin,r=>r.payable||0))}
+    ${kpi('out',`منصرف ${P}`,fmt(sum(tout,'payable')),'كجم',fmt(tout.length)+' وزنة',gBreak(tout,r=>r.payable||0))}
+    ${kpi('wide','رصيد المخزون الآن',fmt(done.reduce((a,r)=>a+(r.kind==='in'?1:-1)*(r.payable||0),0)),'كجم','',gBreak(done,r=>(r.kind==='in'?1:-1)*(r.payable||0)))}
+    ${kpi('cash','رصيد الخزنة (نقدي)',fmt(cashBalance(),2),'ج.م','')}
+    ${S.cus.some(x=>x.employee_id===S.user.id)?kpi('cash','رصيد عهدتي',fmt(cusBal(S.user.id),2),'ج.م',''):''}</div>
+    ${homeQty(done,F.from,F.to)}
     ${can.weigh()?'<button class="btn" style="margin-top:0" onclick="newWeigh()">وزنة جديدة</button>':''}
     <h3 class="sec">شاحنات في الانتظار — وزنة واحدة فقط (${open.length})</h3>${open.length?`<div class="row" style="grid-template-columns:1fr auto;margin-bottom:10px"><input id="hq" type="search" inputmode="search" placeholder="ابحث برقم العربية أو اسم المورد أو رقم الفاتورة..." value="${esc(S.hq||'')}" oninput="homeOpenSearch(this.value)"><button class="btn2" onclick="plateOcr('home')">📷</button></div>`:''}<div id="hopen">${homeOpenHtml(open)}</div>
     <h3 class="sec">آخر الوزنات</h3>${done.slice(0,6).map(recCard).join('')||'<div class="empty">لا توجد وزنات بعد</div>'}`;
@@ -2696,10 +2732,5 @@ boot();
   document.addEventListener('visibilitychange',function(){if(!document.hidden){chkSite();chkApk()}});
 })();
 }catch(e){}</script>
-<script>if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
-var swHad=!!navigator.serviceWorker.controller,swShown=0;
-function swBanner(){var d=document.createElement('div');d.id='upd';d.setAttribute('style','position:fixed;left:10px;right:10px;bottom:76px;z-index:99999;background:#1D6B57;color:#fff;border-radius:12px;padding:12px 14px;display:flex;align-items:center;gap:10px;justify-content:space-between;box-shadow:0 6px 24px rgba(0,0,0,.3);font:600 15px sans-serif;direction:rtl');d.innerHTML='<span>🔔 فيه تحديث جديد للبرنامج</span><span><button id="updgo" style="background:#fff;color:#1D6B57;border:0;border-radius:8px;padding:8px 14px;font:700 14px sans-serif">تحديث الآن</button> <button id="updx" style="background:transparent;color:#fff;border:0;font:700 18px sans-serif">×</button></span>';document.body.appendChild(d);document.getElementById('updgo').onclick=function(){location.reload()};document.getElementById('updx').onclick=function(){d.remove()}}
-navigator.serviceWorker.addEventListener('controllerchange',function(){if(swHad&&!swShown){swShown=1;swBanner()}swHad=true});
-addEventListener('load',function(){navigator.serviceWorker.register('sw.js').then(function(r){setInterval(function(){r.update().catch(function(){})},300000);document.addEventListener('visibilitychange',function(){if(!document.hidden)r.update().catch(function(){})});window.__swr=r}).catch(function(){})});
-}</script></body>
+</body>
 </html>
