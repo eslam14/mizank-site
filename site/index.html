@@ -210,7 +210,7 @@ tr[onclick]{cursor:pointer}tr[onclick]:hover td{background:var(--soft)}
 <div id="toast"></div>
 <div id="ticket"></div>
 
-<script>window.MZ_V=112;
+<script>window.MZ_V=113;
 'use strict';
 /* ====== إعداد القاعدة الأونلاين (اختياري): ضع بيانات Supabase هنا أو من شاشة الإعداد ====== */
 const CLOUD=(window.MZ_CONFIG&&window.MZ_CONFIG.key)?window.MZ_CONFIG:{url:'https://jjzksszpkqfdbuuymszy.supabase.co',key:'sb_publishable_ZlaiRsvqPciZHOc0B2a-vw__OEEkSZn'};
@@ -856,12 +856,11 @@ function calc(){
 function stockNote(c){
   const el=$('stk'),d=S.draft;if(!el||!d)return;
   if(!d.material_id){el.innerHTML='';return}
-  const bal=stockBal(d.material_id,dLoc(),S.rec&&S.rec.id),after=d.kind==='out'?bal-(c&&c.has?c.payable:0):bal+(c&&c.has?c.payable:0);
-  const cid=d.kind==='in'?locCustOf(dLoc()):null,cp=cid?S.parties.find(x=>x.id===cid):null,mm=S.materials.find(x=>x.id===d.material_id),sq=mm||d.grade_idx!==''?sellFor(d.material_id,d.grade_idx):null;
-  const hint=cp?`<br>هيتسجل على حساب العميل <b>${esc(cp.name)}</b> بسعر بيع ${fmt(+sq.sp||0,2)} ج.م / ${unitName(sq.su)}${c&&c.has?' • القيمة: <b>'+fmt(sq.su==='ardeb'?c.payable/ARDEB*(+sq.sp||0):c.payable/1000*(+sq.sp||0),2)+' ج.م</b>':''}`:'';
-  const L=dLoc(),ex=S.rec&&S.rec.id,tk=dayKey(new Date()),dn=S.w.filter(r=>r.status==='done'&&r.material_id===d.material_id&&r.id!==ex&&inLoc(r,L)&&dayKey(r.created_at)===tk),ti=dn.filter(r=>r.kind==='in').reduce((q,r)=>q+(r.payable||0),0),to=dn.filter(r=>r.kind==='out').reduce((q,r)=>q+(r.payable||0),0),op=bal-ti+to;
-  const byLoc=!L&&locsOn()&&locs().length>1?`<br>حسب الموقع: ${locs().map(l=>esc(l.name)+' <b>'+fmt(stockBal(d.material_id,l.id,ex),1)+'</b>').join(' • ')}`:'';
-  el.innerHTML=`<div class="mute" style="margin-top:8px;font-size:13px">رصيد هذا الصنف ${L?'في <b>'+esc(locName(L))+'</b>':'(كل المواقع)'}: <b>${fmt(bal,1)} كجم</b>${c&&c.has?` • بعد هذه الوزنة: <b style="${after<0?'color:#c0392b':''}">${fmt(after,1)} كجم</b>`:''}<br>رصيد اليوم: أول اليوم <b>${fmt(op,1)}</b> • وارد <b>${fmt(ti,1)}</b> • منصرف <b>${fmt(to,1)}</b> • الآن <b>${fmt(bal,1)}</b>${byLoc}${hint}</div>`;
+  const L=dLoc(),ex=S.rec&&S.rec.id,tk=dayKey(new Date()),kd=d.kind==='out'?'out':'in',mm=S.materials.find(x=>x.id===d.material_id);
+  const dn=S.w.filter(r=>r.status==='done'&&r.kind===kd&&r.material_id===d.material_id&&r.id!==ex&&inLoc(r,L)&&dayKey(r.created_at)===tk);
+  const tot=dn.reduce((q,r)=>q+(r.payable||0),0),g={};dn.forEach(r=>{const k=r.grade_name||'بدون درجة';g[k]=(g[k]||0)+(r.payable||0)});
+  const gs=Object.keys(g).sort((x,y)=>gradeOrder(x)-gradeOrder(y));
+  el.innerHTML=`<div class="mute" style="margin-top:8px;font-size:13px">${kd==='in'?'وارد':'صادر'} اليوم${L?' — <b>'+esc(locName(L))+'</b>':''}${mm?' — '+esc(mm.name):''}: <b>${fmt(tot,1)} كجم</b> (${fmt(dn.length)} وزنة)${gs.map(k=>`<br>• ${esc(k)}: <b>${fmt(g[k],1)} كجم</b>`).join('')}</div>`;
 }
 function onMat(id){
   D('material_id',id);applyPrice();
