@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#24502F">
+<meta name="theme-color" content="#121417">
 <meta name="google" content="notranslate">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>ميزانك</title>
@@ -188,7 +188,7 @@ tr[onclick]{cursor:pointer}tr[onclick]:hover td{background:var(--soft)}
 <div id="toast"></div>
 <div id="ticket"></div>
 
-<script>
+<script>window.MZ_V=102;
 'use strict';
 /* ====== إعداد القاعدة الأونلاين (اختياري): ضع بيانات Supabase هنا أو من شاشة الإعداد ====== */
 const CLOUD=(window.MZ_CONFIG&&window.MZ_CONFIG.key)?window.MZ_CONFIG:{url:'https://jjzksszpkqfdbuuymszy.supabase.co',key:'sb_publishable_ZlaiRsvqPciZHOc0B2a-vw__OEEkSZn'};
@@ -1657,7 +1657,7 @@ function cashEntries(){
 }
 function cashSummary(from,to,loc){
   if(loc===undefined)loc=effLoc();
-  const all=cashEntries().filter(x=>!loc||x.loc===loc);let open=0,inn=0,out=0,nc=0;
+  const all=cashEntries().filter(x=>(!loc||x.loc===loc)&&x.grp!=='cus'&&!x.viaCus);let open=0,inn=0,out=0,nc=0;
   all.forEach(x=>{
     const d=dayKey(x.t),inR=(!from||d>=from)&&(!to||d<=to);
     if(x.viaCus)return;
@@ -1709,10 +1709,9 @@ function cusForm(kind,empId){
   modal(`<h2>${kind==='return'?'تسجيل رد / تسوية عهدة':'تسليم عهدة لموظف'}</h2><input type="hidden" id="cu-k" value="${kind}">
   <label>الموظف</label><select id="cu-e">${S.users.map(u=>`<option value="${u.id}" ${u.id===empId?'selected':''}>${esc(u.name||u.id)} — الرصيد الحالي ${fmt(cusBal(u.id),2)}</option>`).join('')}</select>
   <label>المبلغ (ج.م)</label><input id="cu-a" type="number" inputmode="decimal">
-  ${kind==='return'?'':`<label>مصدر التمويل</label><select id="cu-x"><option value="">من الخزنة الرئيسية</option><option value="1">تمويل من خارج الخزنة (مش بيخصم من الخزنة)</option></select>`}
   <label>الطريقة</label><select id="cu-m">${Object.entries(METH).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select>
   <label>ملاحظة</label><input id="cu-n" placeholder="الغرض من العهدة (اختياري)">
-  <p class="mute" style="font-size:12px;margin:6px 0 0">${kind==='return'?'المبلغ بيرجع للخزنة النقدية':'المبلغ بيخرج من الخزنة النقدية، والمصروفات من العهدة مش بتخصم من الخزنة مرة تانية.'}</p>
+  <p class="mute" style="font-size:12px;margin:6px 0 0">العهدة منفصلة تمامًا عن الخزنة العامة: التسليم والرد والمصروف منها مش بيأثروا على رصيد الخزنة.</p>
   <div class="acts"><button class="btn" onclick="saveCus()">حفظ</button><button class="btn2" onclick="closeModal()">إلغاء</button></div>`);
 }
 const cashShort=(amount,method)=>method==='cash'&&(cashSummary('','',curLocId()||'').close-amount)<-0.005&&!confirm('⚠️ رصيد الخزنة النقدي ('+fmt(cashSummary('','',curLocId()||'').close,2)+') مش كفاية للمبلغ ده، والرصيد هيبقى بالسالب ('+fmt(cashSummary('','',curLocId()||'').close-amount,2)+').\n\nلو الدفع بتحويل غيّر الطريقة، أو سجّل إيداع الأول.\n\nمتابعة الحفظ؟');
@@ -1721,8 +1720,7 @@ async function saveCus(){
   if(!u)return toast('⚠️ اختر الموظف',1);if(amount<=0)return toast('⚠️ اكتب المبلغ',1);
   if(isLocked(dayKey(new Date())))return toast('⚠️ '+LOCKMSG,1);
   if(kind==='return'&&amount>cusBal(eid)+0.005&&!confirm('المبلغ أكبر من رصيد العهدة ('+fmt(cusBal(eid),2)+'). متابعة؟'))return;
-  const ext=kind!=='return'&&$('cu-x')&&$('cu-x').value==='1';
-  if(kind!=='return'&&!ext&&cashShort(amount,$('cu-m').value))return;
+  const ext=false;
   const r={id:uid(),created_at:new Date().toISOString(),employee_id:eid,employee_name:u.name||'',kind,amount,external:ext,method:$('cu-m').value,note:$('cu-n').value.trim(),created_by_name:S.user.name,...locTag()};
   try{const sv=await DB.put('custody',r);if(sv&&sv.seq!=null)r.seq=sv.seq;S.cus.unshift(r);audit('create','custody',payNo(r),(kind==='return'?'رد عهدة من ':'عهدة إلى ')+r.employee_name+' • '+fmt(amount,2)+' ج.م');openCus(r.id,true);render()}catch(e){toast('❌ '+(e.message||e),1)}
 }
@@ -1780,7 +1778,7 @@ function expCatTable(es){
 function secBody(tab,f,print){
   const wrap=(t,h)=>print?`<h3>${t}</h3>${h}`:`<h3 class="sec">${t}</h3><div class="card" style="padding:0;overflow:auto">${h}</div>`;
   const band=a=>print?`<div class="stl" style="grid-template-columns:repeat(${a.length},1fr)">${a.map(([v,l])=>`<div><small>${l}</small><br><b>${v}</b></div>`).join('')}</div>`:`<div class="stats">${a.map(([v,l])=>`<div class="stat"><b>${v}</b><span>${l}</span></div>`).join('')}</div>`;
-  const eL=effLoc(),all=cashEntries().filter(x=>inR(x.t,f)&&(!eL||x.loc===eL)),g=k=>all.filter(x=>x.grp===k);
+  const eL=effLoc(),all=cashEntries().filter(x=>inR(x.t,f)&&(!eL||x.loc===eL)),g=k=>all.filter(x=>x.grp===k&&(k==='cus'||!x.viaCus));
   if(tab==='cust'||tab==='supp'){
     const kind=tab==='cust'?'customer':'supplier',es=g(tab),due=sumA(S.parties.filter(p=>p.kind===kind).map(p=>({d:partyStats(p.id).due})),'d');
     return band([[fmt(sumA(es,'amount'),2),tab==='cust'?'المحصَّل في الفترة (ج.م)':'المدفوع في الفترة (ج.م)'],[fmt(es.length),'عدد الحركات'],[fmt(due,2),tab==='cust'?'مستحق على العملاء حاليًا':'مستحق للموردين حاليًا']])+
@@ -1789,17 +1787,17 @@ function secBody(tab,f,print){
   if(tab==='cus'){
     const es=g('cus'),rows=cusRows(f),vc=all.filter(x=>x.viaCus);
     return band([[fmt(sumA(es.filter(x=>x.dir==='out'),'amount'),2),'عهد مسلَّمة في الفترة (ج.م)'],[fmt(sumA(vc,'amount'),2),'مصروف من العهد في الفترة (ج.م)'],[fmt(sumA(rows,'bal'),2),'رصيد العهد مع الموظفين حاليًا']])+
-      wrap('عهد الموظفين',cusSecTable(f,print))+wrap('سجل العهد (استلام ورد)',treasuryTable(es,print))+wrap('مصروفات العهد',treasuryTable(vc,print));
+      `<p class="mute" style="font-size:13px;margin:8px 0 0">حساب العهد مستقل: تسليمها ورَدّها ومصروفاتها مش بتأثر على رصيد الخزنة العامة.</p>`+wrap('عهد الموظفين',cusSecTable(f,print))+wrap('سجل العهد (استلام ورد)',treasuryTable(es,print))+wrap('مصروفات العهد',treasuryTable(vc,print));
   }
   if(tab==='exp'){
     const ex=g('exp'),inc=g('inc'),both=[...ex,...inc].sort((a,b)=>String(a.t).localeCompare(String(b.t)));
-    return band([[fmt(sumA(ex,'amount'),2)+(ex.some(x=>x.viaCus)?' (منها '+fmt(sumA(ex.filter(x=>x.viaCus),'amount'),2)+' من العهد)':''),'مصروفات الفترة (ج.م)'],[fmt(sumA(inc,'amount'),2),'إيرادات أخرى (ج.م)'],[fmt(sumA(inc,'amount')-sumA(ex,'amount'),2),'الصافي']])+wrap('حسب البند',expCatTable(both))+wrap('سجل الحركات',treasuryTable(both,print));
+    return band([[fmt(sumA(ex,'amount'),2)+'','مصروفات الفترة (ج.م)'],[fmt(sumA(inc,'amount'),2),'إيرادات أخرى (ج.م)'],[fmt(sumA(inc,'amount')-sumA(ex,'amount'),2),'الصافي']])+wrap('حسب البند',expCatTable(both))+wrap('سجل الحركات',treasuryTable(both,print));
   }
   const c=cashSummary(f.from,f.to),row=(n,i,o)=>`<tr><td>${n}</td><td>${i?fmt(i,2):''}</td><td>${o?fmt(o,2):''}</td></tr>`;
-  const si=sumA(g('cust'),'amount'),so=sumA(g('supp'),'amount'),se=sumA(g('exp').filter(x=>!x.viaCus),'amount'),sc=sumA(g('exp').filter(x=>x.viaCus),'amount'),sn=sumA(g('inc'),'amount'),ci=sumA(g('cus').filter(x=>x.dir==='out'),'amount'),cr=sumA(g('cus').filter(x=>x.dir==='in'),'amount');
+  const si=sumA(g('cust'),'amount'),so=sumA(g('supp'),'amount'),se=sumA(g('exp').filter(x=>!x.viaCus),'amount'),sn=sumA(g('inc'),'amount');
   return band([[fmt(c.open,2),'رصيد أول الفترة'],[fmt(c.inn,2),'وارد نقدي'],[fmt(c.out,2),'منصرف نقدي'],[fmt(c.close,2),'رصيد الخزنة']])+
-    wrap('ملخص الأقسام (كل الطرق)',`<table><tr><th>القسم</th><th>وارد</th><th>منصرف</th></tr>${row('تحصيلات العملاء',si,0)}${row('مدفوعات الموردين',0,so)}${row('المصروفات (من الخزنة)',0,se)}${row('عهد مسلَّمة للموظفين',0,ci)}${row('عهد مردودة',cr,0)}${row('إيرادات أخرى',sn,0)}<tr class="tot"><td>الإجمالي</td><td>${fmt(si+sn+cr,2)}</td><td>${fmt(so+se+ci,2)}</td></tr><tr class="tot"><td>الصافي</td><td colspan="2">${fmt(si+sn+cr-so-se-ci,2)}</td></tr></table>${sc?`<p class="mute" style="font-size:13px;padding:0 12px">مصروفات من العهد: ${fmt(sc,2)} ج.م (مغطاة من العهد المسلَّمة، غير محسوبة في الإجمالي).</p>`:''}`)+
-    wrap('حسب طريقة الدفع',methodTable(all.filter(x=>!x.viaCus)))+(c.nc?`<p class="mute" style="font-size:13px">من الإجمالي، ${fmt(c.nc,2)} ج.م تحويلات وشيكات خارج رصيد الخزنة النقدي.</p>`:'');
+    wrap('ملخص الأقسام (كل الطرق)',`<table><tr><th>القسم</th><th>وارد</th><th>منصرف</th></tr>${row('تحصيلات العملاء',si,0)}${row('مدفوعات الموردين',0,so)}${row('المصروفات (من الخزنة)',0,se)}${row('إيرادات أخرى',sn,0)}<tr class="tot"><td>الإجمالي</td><td>${fmt(si+sn,2)}</td><td>${fmt(so+se,2)}</td></tr><tr class="tot"><td>الصافي</td><td colspan="2">${fmt(si+sn-so-se,2)}</td></tr></table><p class="mute" style="font-size:13px;padding:0 12px">العهد منفصلة تمامًا عن الخزنة العامة، وليها حساب وتقارير مستقلة في تبويب «العهد».</p>`)+
+    wrap('حسب طريقة الدفع',methodTable(all.filter(x=>!x.viaCus&&x.grp!=='cus')))+(c.nc?`<p class="mute" style="font-size:13px">من الإجمالي، ${fmt(c.nc,2)} ج.م تحويلات وشيكات خارج رصيد الخزنة النقدي.</p>`:'');
 }
 function vTreasury(){
   const f=S.tf;if(!f.tab)f.tab='sum';
@@ -1818,7 +1816,7 @@ function expForm(kind){
   modal(`<h2>${kind==='income'?'إيراد آخر':'مصروف جديد'}</h2><input type="hidden" id="ex-k" value="${kind}">
   <label>البند</label><input id="ex-c" list="ex-dl" placeholder="${kind==='income'?'رصيد افتتاحي، إيراد متنوع':'رواتب، كهرباء، صيانة، وقود، نثريات'}"><datalist id="ex-dl">${cats.map(c=>`<option value="${esc(c)}">`).join('')}</datalist>
   <label>المبلغ (ج.م)</label><input id="ex-a" type="number" inputmode="decimal">
-  ${kind==='income'?'':`<label>مصدر الصرف</label><select id="ex-s"><option value="">الخزنة</option>${emps.map(u=>`<option value="${u.id}" ${u.id===def?'selected':''}>من عهدة ${esc(u.name||u.id)} — الرصيد ${fmt(cusBal(u.id),2)}</option>`).join('')}</select>`}
+  ${kind==='income'?'':`<label>مصدر الصرف</label><select id="ex-s"><option value="">الخزنة العامة</option>${emps.map(u=>`<option value="${u.id}" ${u.id===def?'selected':''}>من عهدة ${esc(u.name||u.id)} — الرصيد ${fmt(cusBal(u.id),2)}</option>`).join('')}</select>`}
   <label>الطريقة</label><select id="ex-m">${Object.entries(METH).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select>
   <label>ملاحظة</label><input id="ex-n"><p class="mute" style="font-size:12px;margin:6px 0 0">التاريخ والوقت بيتسجلوا تلقائي دلوقتي.</p>
   <div class="acts"><button class="btn" onclick="saveExp()">حفظ</button><button class="btn2" onclick="closeModal()">إلغاء</button></div>`);
@@ -2650,7 +2648,7 @@ boot();
 <script>try{if(window.AndroidPrint&&window.AndroidPrint.print){window.print=function(){window.AndroidPrint.print()}}
 /* ===== إشعارات التحديث: الموقع + تطبيق الأندرويد ===== */
 (function(){
-  window.MZ_V=101;
+  
   if(!/^https?:$/.test(location.protocol))return;
   function banner(id,msg,btn,fn,bottom){
     if(document.getElementById(id)||sessionStorage.getItem('x_'+id))return;
