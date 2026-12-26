@@ -221,7 +221,7 @@ tr[onclick]{cursor:pointer}tr[onclick]:hover td{background:var(--soft)}
 <div id="toast"></div>
 <div id="ticket"></div>
 
-<script>window.MZ_V=120;
+<script>window.MZ_V=121;
 'use strict';
 /* ====== إعداد القاعدة الأونلاين (اختياري): ضع بيانات Supabase هنا أو من شاشة الإعداد ====== */
 const CLOUD=(window.MZ_CONFIG&&window.MZ_CONFIG.key)?window.MZ_CONFIG:{url:'https://jjzksszpkqfdbuuymszy.supabase.co',key:'sb_publishable_ZlaiRsvqPciZHOc0B2a-vw__OEEkSZn'};
@@ -1002,12 +1002,12 @@ const camList=()=>{try{return JSON.parse(localStorage.getItem('mz_cams')||'[]')}
 const camSave=a=>localStorage.setItem('mz_cams',JSON.stringify(a));
 function stopStream(){if(S.stream){S.stream.getTracks().forEach(t=>t.stop());S.stream=null}clearInterval(S.ipTimer)}
 function toDataUrl(src,w,h,label){
-  const sc=Math.min(1,1280/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.round(w*sc);c.height=Math.round(h*sc);
+  const sc=Math.min(1,800/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.round(w*sc);c.height=Math.round(h*sc);
   const x=c.getContext('2d');x.drawImage(src,0,0,c.width,c.height);
   const fs=Math.max(14,Math.round(c.height*0.04)),bh=Math.round(fs*1.6);
   x.fillStyle='rgba(0,0,0,.6)';x.fillRect(0,c.height-bh,c.width,bh);
   x.fillStyle='#fff';x.font=fs+'px sans-serif';x.textBaseline='middle';x.direction='rtl';x.textAlign='right';x.fillText(label,c.width-10,c.height-bh/2);
-  return c.toDataURL('image/jpeg',0.72);
+  return c.toDataURL('image/jpeg',0.5);
 }
 const capLabel=(name,step)=>name+' • '+((S.draft&&S.draft.plate)||'')+' • '+(step==='gross'?'قائم':'فارغ')+' • '+new Date().toLocaleString('ar-EG');
 const camErr=e=>{const n=e&&e.name;if(n==='NotAllowedError'||n==='SecurityError')return'المتصفح مش مدّي صلاحية الكاميرا (اسمح بها، ولازم الصفحة تتفتح من HTTPS)';if(n==='NotFoundError'||n==='OverconstrainedError')return'الكاميرا مش موجودة أو اتفصلت';if(n==='NotReadableError')return'الكاميرا مستخدمة في برنامج تاني';return(e&&e.message)||String(e)};
