@@ -221,7 +221,7 @@ tr[onclick]{cursor:pointer}tr[onclick]:hover td{background:var(--soft)}
 <div id="toast"></div>
 <div id="ticket"></div>
 
-<script>window.MZ_V=121;
+<script>window.MZ_V=122;
 'use strict';
 /* ====== إعداد القاعدة الأونلاين (اختياري): ضع بيانات Supabase هنا أو من شاشة الإعداد ====== */
 const CLOUD=(window.MZ_CONFIG&&window.MZ_CONFIG.key)?window.MZ_CONFIG:{url:'https://jjzksszpkqfdbuuymszy.supabase.co',key:'sb_publishable_ZlaiRsvqPciZHOc0B2a-vw__OEEkSZn'};
@@ -258,6 +258,7 @@ const Local={
   async put(t,r){if((t==='weighings'||t==='payments'||t==='custody')&&r.seq==null){const k='mz_seq_'+t;r.seq=(+localStorage.getItem(k)||0)+1;localStorage.setItem(k,r.seq)}await this.tx(t,'readwrite',s=>s.put(r));return r},
   del(t,id){return this.tx(t,'readwrite',s=>s.delete(id))},
   async photo(d){return d},
+  async delPhotos(refs){},
   async src(ref){return ref}
 };
 /* ====== طبقة البيانات: أونلاين (Supabase) ====== */
@@ -290,6 +291,7 @@ class MiniSB{
     };
     this.storage={from:b=>({
       upload:async(path,blob,o)=>{const r=await this._json('/storage/v1/object/'+b+'/'+path.split('/').map(encodeURIComponent).join('/'),{method:'POST',headers:{'Content-Type':(o&&o.contentType)||blob.type||'application/octet-stream'},body:blob},true);return{data:r.data,error:r.error}},
+      remove:async paths=>{const r=await this._json('/storage/v1/object/'+b,{method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify({prefixes:paths})},true);return{data:r.data,error:r.error}},
       createSignedUrl:async(path,sec)=>{const r=await this._json('/storage/v1/object/sign/'+b+'/'+path.split('/').map(encodeURIComponent).join('/'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({expiresIn:sec||3600})},true);
         if(r.error||!r.data||!r.data.signedURL)return{data:null,error:r.error||new Error('no url')};return{data:{signedUrl:this.url+'/storage/v1'+r.data.signedURL},error:null}}
     })};
@@ -323,6 +325,7 @@ const Cloud={
   async all(t){let q=this.sb.from(t).select('*').order('created_at',{ascending:false});if(t==='weighings')q=q.limit(3000);if(t==='audit_log')q=q.limit(1000);const{data,error}=await q;if(error)throw error;return data||[]},
   async put(t,r){const q=this.sb.from(t).upsert(r);const{data,error}=(t==='audit_log'||t==='alerts')?await q:await q.select();if(error)throw error;return data&&data[0]},
   async del(t,id){const{error}=await this.sb.from(t).delete().eq('id',id);if(error)throw error},
+  async delPhotos(refs){const l=(refs||[]).filter(x=>x&&!String(x).startsWith('data:'));if(l.length)try{await this.sb.storage.from('weigh-photos').remove(l)}catch(e){}},
   async photo(d){const blob=await(await fetch(d)).blob();const path=dayKey(new Date())+'/'+uid()+'.jpg';const{error}=await this.sb.storage.from('weigh-photos').upload(path,blob,{contentType:'image/jpeg'});if(error)throw error;return path},
   async src(ref){if(String(ref).startsWith('data:'))return ref;if(sig[ref])return sig[ref];const{data,error}=await this.sb.storage.from('weigh-photos').createSignedUrl(ref,3600);if(error||!data)return'';return sig[ref]=data.signedUrl}
 };
@@ -960,6 +963,16 @@ function weighWarnings(d,c){
   if(d.tare!==''&&lt&&lt.tare>0){const df=Math.abs(num(d.tare)-lt.tare)/lt.tare*100;if(df>10)w.push('الوزن الفارغ مختلف '+fmt(df,0)+'% عن آخر مرة ('+fmt(lt.tare)+' كجم)')}
   return w;
 }
+async function mergePhotos(list){
+  const ord={gross:0,both:0,tare:1},a=[...list].sort((x,y)=>(ord[x.step]??2)-(ord[y.step]??2));
+  const ims=await Promise.all(a.map(async p=>{const u=await DB.src(p.ref);if(!u)throw new Error('no src');return new Promise((res,rej)=>{const im=new Image();if(!String(u).startsWith('data:'))im.crossOrigin='anonymous';im.onload=()=>res(im);im.onerror=()=>rej(new Error('img'));im.src=u})}));
+  const W=640,cols=ims.length>1?2:1,tiles=ims.map(im=>({im,w:W,h:Math.round(im.naturalHeight*W/im.naturalWidth)})),rows=[];
+  for(let i=0;i<tiles.length;i+=cols)rows.push(tiles.slice(i,i+cols));
+  const rh=rows.map(r=>Math.max(...r.map(t=>t.h))),cv=document.createElement('canvas');cv.width=W*cols;cv.height=rh.reduce((x,y)=>x+y,0);
+  const x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,cv.width,cv.height);
+  let y=0;rows.forEach((r,ri)=>{r.forEach((t,ci)=>x.drawImage(t.im,ci*W,y,t.w,t.h));y+=rh[ri]});
+  return cv.toDataURL('image/jpeg',0.5);
+}
 async function saveWeigh(pp){
   if(busy)return;const d=S.draft;
   if(!d.plate.trim())return toast('⚠️ اكتب رقم الشاحنة',1);
@@ -973,7 +986,9 @@ async function saveWeigh(pp){
   busy=true;$('btn-save').disabled=true;{const b2=$('btn-savep');if(b2)b2.disabled=true}$('btn-save').textContent='جارٍ الحفظ...';
   try{
     const ac=await autoCaptureFor(d);
-    const photos=[];for(const p of d.photos)photos.push({step:p.step,ref:String(p.ref).startsWith('data:')?await DB.photo(p.ref):p.ref});
+    let photos=[],oldRefs=[];
+    if(c.has&&d.photos.length>1){try{const m=await mergePhotos(d.photos);if(m){photos=[{step:'both',ref:await DB.photo(m)}];oldRefs=d.photos.map(p=>p.ref)}}catch(e){photos=[];oldRefs=[]}}
+    if(!photos.length)for(const p of d.photos)photos.push({step:p.step,ref:String(p.ref).startsWith('data:')?await DB.photo(p.ref):p.ref});
     const now=new Date().toISOString(),old=S.rec;
     const party=S.parties.find(x=>x.id===d.party_id),mat=S.materials.find(x=>x.id===d.material_id),gr=d.grade_idx===''?null:S.set.grades[+d.grade_idx];
     const r={...(old||{id:uid(),created_at:now,created_by:S.user.id,created_by_name:S.user.name,paid:false,...locTag(d.loc),...(devCode()?{device:devCode(),dev_seq:nextDevSeq()}:{}),...(locsOn()&&d.loc?{loc_seq:nextLocSeq(d.loc)}:{})}),
@@ -988,6 +1003,7 @@ async function saveWeigh(pp){
     if(old&&old.status==='open'&&locsOn()&&(d.loc||'')!==(old.location_id||'')){Object.assign(r,locTag(d.loc));r.loc_seq=d.loc?nextLocSeq(d.loc):null}
     if(d.kind==='in'&&(mat||gr)&&r.cust_price==null&&locCustOf(r.location_id)){const q=sellFor(d.material_id,d.grade_idx);r.cust_price=+q.sp||0;r.cust_unit=q.su}
     const sv=await DB.put('weighings',r);if(sv&&sv.seq!=null)r.seq=sv.seq;
+    if(oldRefs.length)DB.delPhotos(oldRefs);
     const noPh=await noPhotoAlert(r,old);
     audit(old?'update':'create','weighing',ticketNo(r),old?(old.status==='open'&&r.status==='done'?'إتمام الوزنة الثانية • صافي '+fmt(r.payable,1)+' كجم':'تعديل: '+(diffTxt(old,r)||'بدون تغيير جوهري')):r.plate+' • '+(r.kind==='in'?'وارد':'صادر'));
     const i=S.w.findIndex(x=>x.id===r.id);if(i>=0)S.w[i]=r;else S.w.unshift(r);
@@ -1260,7 +1276,7 @@ function openRec(id){
   ${row('الوزن القائم',r.gross!=null?fmt(r.gross)+' كجم • '+dt(r.gross_at):'—')}${row('الوزن الفارغ',r.tare!=null?fmt(r.tare)+' كجم • '+dt(r.tare_at):'—')}
   ${r.status==='done'?row('الصافي',fmt(r.net,1)+' كجم')+row('خصم الفوارغ',fmt(r.empties_count)+' × '+fmt(r.empties_unit_kg,2)+' = '+fmt(r.empties_deduction,1)+' كجم')+row('درجة النظافة',esc(r.grade_name||'—')+(r.grade_pct>0?' — خصم '+fmt(r.grade_deduction,1)+' كجم':''))+row('<b>الصافي بعد الخصم</b>','<b>'+fmt(r.payable,1)+' كجم</b>')+row('التحويل',ardebTxt(r.payable))+(r.price_per_ton?row('السعر',priceTxt(r))+(r.aging_pt?row('خصم التعتيق',fmt(r.aging_pt,2)+' ج/طن = '+fmt(r.aging_ded||0,2)+' ج.م'):'')+(r.ded_json||[]).map(x=>row(esc(x.name),fmt(x.amt,2)+' ج.م')).join('')+row('<b>الإجمالي</b>','<b>'+fmt(r.total,2)+' ج.م</b>'):''):''}
   ${row('المسجِّل',esc(empName(r)||'—'))}${r.locked?row('اعتمدها',esc(r.locked_by||'')+' • '+dt(r.locked_at)):''}${r.note?row('ملاحظات',esc(r.note)):''}</table>
-  <div class="photos">${(r.photos||[]).map(p=>`<figure><img data-ref="${esc(p.ref)}" onclick="zoom(this)">${p.step==='gross'?'قائم':'فارغ'}</figure>`).join('')}</div>
+  <div class="photos">${(r.photos||[]).map(p=>`<figure><img data-ref="${esc(p.ref)}" onclick="zoom(this)">${p.step==='gross'?'قائم':p.step==='both'?'قائم + فارغ':'فارغ'}</figure>`).join('')}</div>
   <div class="acts">${r.status==='open'&&can.weigh()?`<button class="btn" onclick="startComplete('${r.id}')">إتمام الوزنة الثانية</button>`:''}
   <button class="btn" onclick="printAuto('${r.id}')">🖨️ طباعة النسخ</button><button class="btn2" onclick="openPrint('${r.id}')">خيارات الطباعة</button><button class="btn2" onclick="waWeigh('${r.id}')">واتساب</button>
   ${can.mgr()&&r.status==='done'&&!r.locked?`<button class="btn2" onclick="startComplete('${r.id}')">تعديل</button>`:''}
