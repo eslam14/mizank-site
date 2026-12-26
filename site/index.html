@@ -221,7 +221,7 @@ tr[onclick]{cursor:pointer}tr[onclick]:hover td{background:var(--soft)}
 <div id="toast"></div>
 <div id="ticket"></div>
 
-<script>window.MZ_V=123;
+<script>window.MZ_V=124;
 'use strict';
 /* ====== إعداد القاعدة الأونلاين (اختياري): ضع بيانات Supabase هنا أو من شاشة الإعداد ====== */
 const CLOUD=(window.MZ_CONFIG&&window.MZ_CONFIG.key)?window.MZ_CONFIG:{url:'https://jjzksszpkqfdbuuymszy.supabase.co',key:'sb_publishable_ZlaiRsvqPciZHOc0B2a-vw__OEEkSZn'};
@@ -1375,8 +1375,8 @@ const paperOf=()=>{const v=localStorage.getItem('mz_paper')||'80';return v==='A4
 function doPrint(html,size){
   html=String(html).split('<div class="copy">').map((x,i)=>i?'<div class="copy">'+(x.slice(0,700).includes('— نسخة العميل')?'':'<img class="plogo" alt="" src="'+PLOGO+'">')+x:x).join('');
   if(btOn()&&(!/^A4/.test(size)||BTC.get().a4!==false))return btPrintHtml(html);
-  const t=$('ticket');t.className='p'+size;
-  $('pg').textContent='@page{size:'+(/^A4/.test(size)?'A4':size+'mm auto')+';margin:'+(size==='A4h'?'5mm':size==='A4'?'12mm':'0')+'}';
+  const t=$('ticket');t.className=size==='A4L'?'pA4':'p'+size;
+  $('pg').textContent='@page{size:'+(size==='A4L'?'A4 landscape':/^A4/.test(size)?'A4':size+'mm auto')+';margin:'+(size==='A4h'?'5mm':size==='A4L'?'8mm':size==='A4'?'12mm':'0')+'}';
   t.innerHTML=html;
   return Promise.all([...t.querySelectorAll('img')].map(i=>new Promise(res=>{if(i.complete)res();else{i.onload=i.onerror=res}}))).then(()=>window.print());
 }
@@ -2089,11 +2089,12 @@ function printPartiesReport(mode){
     const tb=`<table style="width:100%;font-size:11px;margin-top:8px"><tr><th>${sup?'المورد':'العميل'}</th><th>وزنات</th><th>الكمية (كجم)</th><th>${sup?'المستحق له':'المستحق عليه'} في الفترة</th><th>${sup?'المدفوع له':'المحصَّل منه'}</th><th>الرصيد الحالي</th>${sup?'<th style="min-width:110px">توقيع المورد بالاستلام</th>':''}</tr>${rows.map(x=>`<tr><td>${esc(x.p.name)}</td><td>${fmt(x.n)}</td><td>${fmt(x.kg)}</td><td>${fmt(x.inv,2)}</td><td>${fmt(x.paid,2)}</td><td><b>${fmt(x.due,2)}</b></td>${sup?'<td style="height:38px"></td>':''}</tr>`).join('')}<tr style="font-weight:800;background:#eee"><td>الإجمالي</td><td>${fmt(T.n)}</td><td>${fmt(T.kg)}</td><td>${fmt(T.inv,2)}</td><td>${fmt(T.paid,2)}</td><td>${fmt(T.due,2)}</td>${sup?'<td></td>':''}</tr></table>`;
     const lc=locsOn()?(locName(effLoc())||'الكل'):'',box='border:1px solid #000;padding:5px 6px;text-align:center',
       meta=`<table style="width:100%;font-size:13px;margin:8px 0 10px;border:0"><tr><td style="border:0"><b>اسم المورد:</b> ${S.plq?esc(S.plq):'الكل'}</td>${lc?`<td style="border:0"><b>الموقع:</b> ${esc(lc)}</td>`:''}<td style="border:0"><b>تاريخ من:</b> ${f||'البداية'}</td><td style="border:0"><b>تاريخ إلى:</b> ${t||dayKey(new Date())}</td></tr></table>`,
-      sorted=rows.slice().sort((a,b)=>(+a.p.code||1e9)-(+b.p.code||1e9)||byName(a.p,b.p)),
-      tb2=`<h2 style="text-align:right;border:0;margin:0">تقرير مستحقات الموردين</h2><div style="font-size:12px;color:#444">${esc(S.set.company)} • طُبع ${dt(new Date())} • بواسطة ${esc(S.user.name)}</div>${meta}<table style="width:99.5%;font-size:12px;border-collapse:collapse;table-layout:auto"><tr>${['رقم','كود','اسم المورد','إجمالي الكمية (كجم)','نقدية مستحقة','نقدية مسددة','نقدية متبقية','التوقيع'].map(h=>`<th style="${box};background:#fff">${h}</th>`).join('')}</tr>${sorted.map((x,k)=>`<tr><td style="${box}">${k+1}</td><td style="${box}">${esc(x.p.code||'')}</td><td style="${box};text-align:right">${esc(x.p.name)}</td><td style="${box}">${fmt(x.kg)}</td><td style="${box}">${fmt(x.inv,0)}</td><td style="${box}">${fmt(x.paid,0)}</td><td style="${box}"><b>${fmt(x.due,0)}</b></td><td style="${box};min-width:28mm;height:13mm"><div style="border:1px solid #888;border-radius:3px;height:9mm"></div></td></tr>`).join('')}<tr style="font-weight:800"><td style="${box}" colspan="3">الإجمالي</td><td style="${box}">${fmt(T.kg)}</td><td style="${box}">${fmt(T.inv,0)}</td><td style="${box}">${fmt(T.paid,0)}</td><td style="${box}">${fmt(T.due,0)}</td><td style="${box}"></td></tr></table>`;
+      sorted=rows.slice().sort((a,b)=>byName(a.p,b.p)),PG=15,pages=Math.max(1,Math.ceil(sorted.length/PG)),
+      tbl=(ch,k0,last,pg)=>`<h2 style="text-align:right;border:0;margin:0;font-size:20px">تقرير مستحقات الموردين</h2><div style="font-size:12px;color:#444">${esc(S.set.company)} • طُبع ${dt(new Date())} • بواسطة ${esc(S.user.name)} • صفحة ${pg} من ${pages}</div>${meta}<table style="width:99.5%;font-size:14px;border-collapse:collapse"><tr>${['رقم','كود','اسم المورد','إجمالي الكمية (كجم)','نقدية مستحقة','نقدية مسددة','نقدية متبقية','التوقيع'].map(h=>`<th style="${box};background:#fff">${h}</th>`).join('')}</tr>${ch.map((x,k)=>`<tr><td style="${box}">${k0+k+1}</td><td style="${box}">${esc(x.p.code||'')}</td><td style="${box};text-align:right">${esc(x.p.name)}</td><td style="${box}">${fmt(x.kg)}</td><td style="${box}">${fmt(x.inv,0)}</td><td style="${box}">${fmt(x.paid,0)}</td><td style="${box}"><b>${fmt(x.due,0)}</b></td><td style="${box};min-width:60mm;height:9.5mm;padding:1px 6px"><div style="border:1px solid #888;border-radius:3px;height:6.5mm"></div></td></tr>`).join('')}${last?`<tr style="font-weight:800"><td style="${box}" colspan="3">الإجمالي</td><td style="${box}">${fmt(T.kg)}</td><td style="${box}">${fmt(T.inv,0)}</td><td style="${box}">${fmt(T.paid,0)}</td><td style="${box}">${fmt(T.due,0)}</td><td style="${box}"></td></tr>`:''}</table>`,
+      tb2=Array.from({length:pages},(_,k)=>`<div class="copy">${tbl(sorted.slice(k*PG,(k+1)*PG),k*PG,k===pages-1,k+1)}</div>`).join('');
     const mv=[];rows.forEach(x=>x.pay.forEach(y=>mv.push({p:x.p,y})));mv.sort((a,b)=>String(a.y.created_at).localeCompare(String(b.y.created_at)));
     const mt=`<h3>${sup?'حركات الخزنة: المدفوع للموردين':'حركات الخزنة: المحصَّل من العملاء'}</h3><table style="width:100%;font-size:11px"><tr><th>التاريخ</th><th>${sup?'المورد':'العميل'}</th><th>الطريقة</th><th>المبلغ (ج.م)</th><th>ملاحظة</th></tr>${mv.map(({p,y})=>`<tr><td>${dt(y.created_at)}</td><td>${esc(p.name)}</td><td>${METH[y.method]||y.method||''}</td><td>${fmt(y.amount,2)}</td><td>${esc(y.note||'')}</td></tr>`).join('')||'<tr><td colspan="5" class="empty">لا حركات</td></tr>'}${mv.length?`<tr style="font-weight:800;background:#eee"><td colspan="3">إجمالي ${sup?'المدفوع':'المحصَّل'}</td><td colspan="2">${fmt(T.paid,2)}</td></tr>`:''}</table>`;
-    if(sup)return doPrint(`<div class="copy">${tb2}</div>${mv.length?`<div class="copy">${head}${mt}</div>`:''}`,'A4');
+    if(sup)return doPrint(tb2+(mv.length?`<div class="copy">${head}${mt}</div>`:''),'A4L');
     return doPrint(`<div class="copy">${head}${tb}${mt}</div>`,'A4');
   }
   const secs=ps.map(p=>{
