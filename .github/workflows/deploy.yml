@@ -1,0 +1,58 @@
+# نشر موقع ميزانك على نفس سيرفر وصلة (بدون Termius) — زي نشر وصلة بالظبط.
+# الإعداد مرة واحدة: Settings ← Secrets and variables ← Actions ← Secrets (نفس قيم وصلة):
+#   SERVER_HOST      = IP السيرفر (158.220.124.130)
+#   SERVER_USER      = admin
+#   SERVER_PASSWORD  = كلمة مرور السيرفر
+# اختياري في Variables: MIZANK_DOMAIN (الافتراضي aboessa.cc)
+# التشغيل: Actions ← Deploy to server ← Run workflow. وبعدها يتحدث تلقائيًا مع كل تعديل.
+name: Deploy to server
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-mizank
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check secrets
+        env:
+          H: ${{ secrets.SERVER_HOST }}
+          P: ${{ secrets.SERVER_PASSWORD }}
+        run: |
+          if [ -z "$H" ] || [ -z "$P" ]; then
+            echo "::error::أضف SERVER_HOST و SERVER_USER و SERVER_PASSWORD في Settings ← Secrets and variables ← Actions"
+            exit 1
+          fi
+
+      - name: Upload and install
+        env:
+          SSHPASS: ${{ secrets.SERVER_PASSWORD }}
+          HOST: ${{ secrets.SERVER_HOST }}
+          USER_NAME: ${{ secrets.SERVER_USER || 'admin' }}
+          DOMAIN: ${{ vars.MIZANK_DOMAIN || 'aboessa.cc' }}
+        run: |
+          set -e
+          sudo apt-get install -y sshpass >/dev/null
+          test -f site/index.html
+          tar -czf /tmp/mizank-site.tgz -C site .
+          OPTS="-o StrictHostKeyChecking=accept-new -o ServerAliveInterval=20"
+          sshpass -e scp $OPTS /tmp/mizank-site.tgz "$USER_NAME@$HOST:/tmp/mizank-site.tgz"
+          cat > /tmp/remote.sh <<'REMOTE'
+          set -e
+          S() { if [ "$(id -u)" = 0 ]; then "$@"; elif sudo -n true 2>/dev/null; then sudo "$@"; else printf '%s\n' "$SUDO_PASS" | sudo -S -p '' "$@"; fi; }
+          S mkdir -p /opt/mizank/site
+          S sh -c 'rm -rf /opt/mizank/site/* && tar -xzf /tmp/mizank-site.tgz -C /opt/mizank/site --no-same-owner && chmod -R a+rX /opt/mizank/site'
+          rm -f /tmp/mizank-site.tgz
+          if [ ! -s /opt/mizank/domain ]; then printf '%s\n' "$DOMAIN" | S tee /opt/mizank/domain >/dev/null; echo "» اتسجل النطاق: $DOMAIN"; fi
+          echo "✓ الملفات اتحدثت — النسخة: $(cat /opt/mizank/site/version.json)"
+          REMOTE
+          { printf '%s\n' "$SSHPASS"; sed 's/^          //' /tmp/remote.sh; } | sshpass -e ssh $OPTS "$USER_NAME@$HOST" "IFS= read -r SUDO_PASS; export SUDO_PASS; export DOMAIN='$DOMAIN'; bash -s"
