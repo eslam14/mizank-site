@@ -210,7 +210,7 @@ tr[onclick]{cursor:pointer}tr[onclick]:hover td{background:var(--soft)}
 <div id="toast"></div>
 <div id="ticket"></div>
 
-<script>window.MZ_V=114;
+<script>window.MZ_V=115;
 'use strict';
 /* ====== إعداد القاعدة الأونلاين (اختياري): ضع بيانات Supabase هنا أو من شاشة الإعداد ====== */
 const CLOUD=(window.MZ_CONFIG&&window.MZ_CONFIG.key)?window.MZ_CONFIG:{url:'https://jjzksszpkqfdbuuymszy.supabase.co',key:'sb_publishable_ZlaiRsvqPciZHOc0B2a-vw__OEEkSZn'};
@@ -1467,7 +1467,7 @@ const ACT={create:'إضافة',update:'تعديل',delete:'حذف',lock:'إقف�
 const payNo=x=>x.seq!=null?String(x.seq).padStart(6,'0'):String(x.id).slice(0,6).toUpperCase();
 const myLocIds=u=>{u=u||S.user;return u?[u.location_id,...(u.extra_locations||[])].filter(Boolean):[]};
 const mgrMulti=()=>!!(S.user&&S.user.role==='manager'&&myLocIds().length>1);
-const locs=()=>{const a=S.set.locations||[];return S.user&&S.user.role==='manager'?a.filter(l=>myLocIds().includes(l.id)):a};
+const locs=()=>{const a=S.set.locations||[],u=S.user;if(!u)return a;if(u.role==='manager')return a.filter(l=>myLocIds().includes(l.id));if(u.role!=='admin'&&u.role!=='viewer'&&u.location_id&&a.some(l=>l.id===u.location_id))return a.filter(l=>l.id===u.location_id);return a};
 const locsOn=()=>locs().length>0;
 const curLocId=()=>{try{if(mgrMulti()){const v=localStorage.getItem('mz_loc')||'';return myLocIds().includes(v)?v:''}if(S.user&&S.user.role!=='admin'&&S.user.role!=='viewer'&&S.user.location_id&&locs().some(l=>l.id===S.user.location_id))return S.user.location_id;const v=localStorage.getItem('mz_loc')||'';return locs().some(l=>l.id===v)?v:''}catch(e){return ''}};
 const MGMT='__mgmt',isMgmt=()=>{try{return localStorage.getItem('mz_loc')===MGMT}catch(e){return false}};
