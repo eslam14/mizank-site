@@ -210,7 +210,7 @@ tr[onclick]{cursor:pointer}tr[onclick]:hover td{background:var(--soft)}
 <div id="toast"></div>
 <div id="ticket"></div>
 
-<script>window.MZ_V=115;
+<script>window.MZ_V=116;
 'use strict';
 /* ====== إعداد القاعدة الأونلاين (اختياري): ضع بيانات Supabase هنا أو من شاشة الإعداد ====== */
 const CLOUD=(window.MZ_CONFIG&&window.MZ_CONFIG.key)?window.MZ_CONFIG:{url:'https://jjzksszpkqfdbuuymszy.supabase.co',key:'sb_publishable_ZlaiRsvqPciZHOc0B2a-vw__OEEkSZn'};
@@ -914,8 +914,9 @@ function plateSuggest(v,n){
   const a=[...seen.values()].slice(0,5);S._psug=a;
   n.innerHTML=a.length?`<div class="mute" style="font-size:13px;margin:8px 0 4px">عربيات مسجلة بنفس الرقم — دوس على العربية الصح:</div><div class="acts" style="margin:0">${a.map((x,i)=>`<button class="btn2" onclick="platePick(${i})">${esc(x)}</button>`).join('')}</div>`:''
 }
+const noPlate=t=>{t=plateN(t);return !t||!/\d/.test(t)||/كارو|جرار|تروسيكل|توكتوك/.test(t)};
 function plateChosen(v){
-  v=v.trim();D('plate',v);const n=$('plate-note');if(!v||S.editId){n.innerHTML='';return}
+  v=v.trim();D('plate',v);const n=$('plate-note');if(!v||S.editId||noPlate(v)){n.innerHTML='';return}
   const pk=plateK2(v),same=r=>plateK2(r.plate)===pk,open=S.w.find(r=>same(r)&&r.status==='open');
   if(open){n.innerHTML=`<div class="banner" style="margin:10px 0 0"><span>فيه تذكرة مفتوحة لهذه الشاحنة</span><button class="btn2" onclick="startComplete('${open.id}')">إتمامها</button></div>`;return}
   const last=S.w.find(r=>same(r)&&r.status==='done'&&r.kind===S.draft.kind)||S.w.find(r=>same(r)&&r.status==='done');n.innerHTML='';if(!last&&!S.w.some(same))plateSuggest(v,n);
@@ -941,7 +942,7 @@ function renderThumbs(){
 }
 function rmPhoto(i){S.draft.photos.splice(i,1);renderThumbs()}
 function weighWarnings(d,c){
-  const w=[],plate=d.plate.trim(),cur=S.rec&&S.rec.id,prior=S.w.filter(r=>r.plate===plate&&r.status==='done'&&r.id!==cur);
+  const w=[],plate=d.plate.trim(),cur=S.rec&&S.rec.id,prior=noPlate(plate)?[]:S.w.filter(r=>r.plate===plate&&r.status==='done'&&r.id!==cur);
   if(c.has&&prior.some(r=>Date.now()-new Date(r.created_at)<30*60000))w.push('الشاحنة دي اتوزنت من أقل من 30 دقيقة');
   if(d.kind==='out'&&c.has&&d.material_id){const bal=stockBal(d.material_id,dLoc(),cur);if(c.payable>bal+0.001)w.push('الكمية المصروفة ('+fmt(c.payable,1)+' كجم) أكبر من رصيد المخزون المتاح ('+fmt(bal,1)+' كجم)')}
   const lt=prior.find(r=>r.tare!=null);
