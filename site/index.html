@@ -207,7 +207,7 @@ tr[onclick]{cursor:pointer}tr[onclick]:hover td{background:var(--soft)}
 <div id="toast"></div>
 <div id="ticket"></div>
 
-<script>window.MZ_V=107;
+<script>window.MZ_V=108;
 'use strict';
 /* ====== إعداد القاعدة الأونلاين (اختياري): ضع بيانات Supabase هنا أو من شاشة الإعداد ====== */
 const CLOUD=(window.MZ_CONFIG&&window.MZ_CONFIG.key)?window.MZ_CONFIG:{url:'https://jjzksszpkqfdbuuymszy.supabase.co',key:'sb_publishable_ZlaiRsvqPciZHOc0B2a-vw__OEEkSZn'};
@@ -1408,7 +1408,8 @@ function custParty(r){
   const lid=locCustOf(r.location_id);if(lid)return S.parties.find(x=>x.id===lid)||null;
   return r.peer_name?S.parties.find(x=>x.kind==='customer'&&x.name===r.peer_name)||null:null;
 }
-const custCopyOn=r=>{const p=custParty(r);return !p||p.cust_copy!==false};
+const locCopyOn=r=>{const l=(S.set.locations||[]).find(x=>x.id===r.location_id);return !l||l.cust_copy!==false};
+const custCopyOn=r=>{const p=custParty(r);return locCopyOn(r)&&(!p||p.cust_copy!==false)};
 function openPrint(id){
   const r=S.w.find(x=>x.id===id);if(!r)return;const done=r.status==='done',rd=(v,d)=>v==null?'':+Number(v).toFixed(d);
   const pre=manPre(r);let pf0={};try{pf0=JSON.parse(localStorage.getItem('mz_pp')||'{}')}catch(e){}
@@ -1419,7 +1420,7 @@ function openPrint(id){
   <label ${lb}><input type="checkbox" id="pp-c4" ${pf0.c4!==false?'checked':''} ${ck}> نسخة المورد — حفظ</label>
   <label ${lb}><input type="checkbox" id="pp-ph" ${ck}> طباعة صور الشاحنة في نسخة المورد</label>
   ${r.kind==='out'?`<label ${lb}><input type="checkbox" id="pp-c3" checked ${ck}> نسخة ٣ — نسخة المستلم (بتوقيعه)</label>`:''}
-  <label ${lb}><input type="checkbox" id="pp-c2" ${custCopyOn(r)&&pf0.c2!==false?'checked':''} ${ck}> نسخة العميل${custParty(r)?' ('+esc(custParty(r).name)+(custCopyOn(r)?'':' — مش بيطبع نسخته')+')':''} — مكان السائق اسم الشركة</label>
+  <label ${lb}><input type="checkbox" id="pp-c2" ${custCopyOn(r)&&pf0.c2!==false?'checked':''} ${ck}> نسخة العميل${custParty(r)||!locCopyOn(r)?' ('+(custParty(r)?esc(custParty(r).name):esc(r.location_name||locName(r.location_id)||''))+(custCopyOn(r)?'':(locCopyOn(r)?' — مش بيطبع نسخته':' — الموقع مش بيطبع نسخة العميل'))+')':''} — مكان السائق اسم الشركة</label>
   <div class="acts"><button class="btn2" type="button" onclick="$('pp-man').hidden=!$('pp-man').hidden">✏️ تعديل بيانات نسخة العميل (اختياري)</button></div>
   <div id="pp-man" hidden><p class="mute" style="font-size:12px">نسخة العميل بتتعبّى بكل بيانات الفاتورة. عدّل أي بيان، أو فضّي خانة عشان تتطبع خط فاضي تكتب عليه بالقلم.</p>
   ${MAN.map(([k,t])=>`<label>${t}</label><input id="pm-${k}" value="${esc(pre[k])}">`).join('')}
@@ -1656,6 +1657,7 @@ function locForm(id){
   modal(`<h2>${id?'تعديل':'إضافة'} موقع</h2><label>اسم الموقع</label><input id="lo-n" value="${esc(l.name)}">
   <label>رمز الموقع (يظهر قبل رقم الفاتورة)</label><input id="lo-c" value="${esc(l.code||(id?'':String(locs().length+1)))}" maxlength="6">
   <label>أمين العهدة</label><input id="lo-s1" value="${esc(l.sig_c||'')}"><label style="display:flex;gap:8px;align-items:center;color:var(--text)"><input type="checkbox" id="lo-c-on" style="width:auto" ${l.sig_c_on!==false?'checked':''}> يظهر في نسخة العميل</label><label>قباني الشركة</label><input id="lo-s2" value="${esc(l.sig_w||'')}"><label style="display:flex;gap:8px;align-items:center;color:var(--text)"><input type="checkbox" id="lo-w-on" style="width:auto" ${l.sig_w_on!==false?'checked':''}> يظهر في نسخة العميل</label><label>قباني الجمعية</label><input id="lo-s4" value="${esc(l.sig_a||'')}"><label style="display:flex;gap:8px;align-items:center;color:var(--text)"><input type="checkbox" id="lo-sa-on" style="width:auto" ${l.sig_a_on?'checked':''}> يظهر في نسخة العميل</label><label>مدير الموقع</label><input id="lo-s3" value="${esc(l.sig_m||'')}"><label style="display:flex;gap:8px;align-items:center;color:var(--text)"><input type="checkbox" id="lo-m-on" style="width:auto" ${l.sig_m_on!==false?'checked':''}> يظهر في نسخة العميل</label>
+  <label style="display:flex;gap:8px;align-items:center;color:var(--text);margin-top:10px"><input type="checkbox" id="lo-cc" style="width:auto" ${l.cust_copy!==false?'checked':''}> يطبع نسخة العميل في فواتير هذا الموقع</label>
   <label>العميل المربوط بالموقع (يظهر تلقائيًا في النسخة اليدوية وفي الوزنات الصادرة)</label><select id="lo-p"><option value="">— بدون —</option>${S.parties.filter(p=>p.kind==='customer').map(p=>`<option value="${p.id}" ${p.id===l.party_id?'selected':''}>${esc(p.name)}</option>`).join('')}</select><div class="acts"><button class="btn" onclick="saveLoc('${id||''}')">حفظ</button>${id?`<button class="btn2 bad" onclick="delLoc('${id}')">حذف</button>`:''}<button class="btn2" onclick="closeModal()">إلغاء</button></div>`);
 }
 async function putLocs(a,msg){
@@ -1665,7 +1667,7 @@ async function putLocs(a,msg){
 function saveLoc(id){
   if(!can.admin())return;const n=$('lo-n').value.trim();if(!n)return toast('⚠️ اكتب اسم الموقع',1);
   const a=locs().map(x=>({...x}));
-  const sg={sig_c:$('lo-s1').value.trim(),sig_w:$('lo-s2').value.trim(),sig_m:$('lo-s3').value.trim(),sig_a:$('lo-s4').value.trim(),sig_a_on:$('lo-sa-on').checked,sig_c_on:$('lo-c-on').checked,sig_w_on:$('lo-w-on').checked,sig_m_on:$('lo-m-on').checked};const pid=$('lo-p').value||null,code=$('lo-c').value.trim();if(id){const x=a.find(x=>x.id===id);x.name=n;x.party_id=pid;x.code=code;x.sig_c=sg.sig_c;x.sig_w=sg.sig_w;x.sig_m=sg.sig_m;x.sig_a=sg.sig_a;x.sig_a_on=sg.sig_a_on;x.sig_c_on=sg.sig_c_on;x.sig_w_on=sg.sig_w_on;x.sig_m_on=sg.sig_m_on}else a.push({id:uid(),name:n,party_id:pid,code,...sg});
+  const sg={sig_c:$('lo-s1').value.trim(),sig_w:$('lo-s2').value.trim(),sig_m:$('lo-s3').value.trim(),sig_a:$('lo-s4').value.trim(),sig_a_on:$('lo-sa-on').checked,sig_c_on:$('lo-c-on').checked,sig_w_on:$('lo-w-on').checked,sig_m_on:$('lo-m-on').checked};const pid=$('lo-p').value||null,code=$('lo-c').value.trim();if(id){const x=a.find(x=>x.id===id);x.name=n;x.party_id=pid;x.code=code;x.sig_c=sg.sig_c;x.sig_w=sg.sig_w;x.sig_m=sg.sig_m;x.sig_a=sg.sig_a;x.sig_a_on=sg.sig_a_on;x.sig_c_on=sg.sig_c_on;x.sig_w_on=sg.sig_w_on;x.sig_m_on=sg.sig_m_on;x.cust_copy=$('lo-cc').checked}else a.push({id:uid(),name:n,party_id:pid,code,cust_copy:$('lo-cc').checked,...sg});
   putLocs(a,(id?'تعديل موقع: ':'إضافة موقع: ')+n);
 }
 function delLoc(id){
