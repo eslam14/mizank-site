@@ -210,7 +210,7 @@ tr[onclick]{cursor:pointer}tr[onclick]:hover td{background:var(--soft)}
 <div id="toast"></div>
 <div id="ticket"></div>
 
-<script>window.MZ_V=116;
+<script>window.MZ_V=117;
 'use strict';
 /* ====== إعداد القاعدة الأونلاين (اختياري): ضع بيانات Supabase هنا أو من شاشة الإعداد ====== */
 const CLOUD=(window.MZ_CONFIG&&window.MZ_CONFIG.key)?window.MZ_CONFIG:{url:'https://jjzksszpkqfdbuuymszy.supabase.co',key:'sb_publishable_ZlaiRsvqPciZHOc0B2a-vw__OEEkSZn'};
@@ -954,6 +954,7 @@ async function saveWeigh(pp){
   if(!d.plate.trim())return toast('⚠️ اكتب رقم الشاحنة',1);
   if(d.gross===''&&d.tare==='')return toast('⚠️ أدخل وزنة واحدة على الأقل',1);
   if(locsOn()&&!d.loc)return toast('⚠️ اختر الموقع',1);
+  if(d.kind==='in'&&!d.party_id)return toast('⚠️ اختر المورد قبل الحفظ',1);
   {const o0=S.rec;if(o0&&o0.locked)return toast('⚠️ الفاتورة معتمدة ومقفولة',1);const ld=(o0&&o0.status==='done')?dayKey(o0.created_at):dayKey(new Date());if(isLocked(ld,(o0&&o0.status==='done')?(o0.location_id||''):(d.loc||'')))return toast('⚠️ '+LOCKMSG,1)}
   const c=compute(d);
   if(c.has&&num(d.gross)<=num(d.tare)&&!confirm('الوزن القائم أقل من أو يساوي الفارغ. متأكد؟'))return;
