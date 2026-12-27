@@ -221,7 +221,7 @@ tr[onclick]{cursor:pointer}tr[onclick]:hover td{background:var(--soft)}
 <div id="toast"></div>
 <div id="ticket"></div>
 
-<script>window.MZ_V=129;
+<script>window.MZ_V=130;
 'use strict';
 /* ====== إعداد القاعدة الأونلاين (اختياري): ضع بيانات Supabase هنا أو من شاشة الإعداد ====== */
 const CLOUD=(window.MZ_CONFIG&&window.MZ_CONFIG.key)?window.MZ_CONFIG:{url:'https://jjzksszpkqfdbuuymszy.supabase.co',key:'sb_publishable_ZlaiRsvqPciZHOc0B2a-vw__OEEkSZn'};
@@ -1502,7 +1502,7 @@ function openPrint(id){
 function uniHtml(r,imgs){
   const m=manPre(r);Object.keys(m).forEach(k=>m[k]=String(m[k]??'').trim());
   const L=r.location_name||locName(r.location_id)||'';
-  return receiptHtml({loc:L,no:m.no,date:m.date,kind:m.kind,plate:m.plate,dlabel:'اسم السائق',driver:supplierName(r)||r.driver||'',party2:L,plabel2:'المورد',party:m.party,plabel:'العميل',material:m.material,gross:unit(m.gross,'كجم'),tare:unit(m.tare,'كجم'),net:unit(m.net,'كجم'),emp:unit(m.emp,'كجم'),grade:esc(m.grade),payable:unit(m.payable,'كجم'),conv:esc(m.conv),price:esc(m.price),noPrice:true,aging:'',total:unit(m.total,'ج.م'),user:m.user,note:m.note,recv:m.receiver,sigs:true,nologo:true},'',false,imgs||'');
+  return receiptHtml({loc:L,no:m.no,date:m.date,kind:m.kind,plate:m.plate,dlabel:'اسم السائق',driver:supplierName(r)||r.driver||'',party2:((locs().find(x=>x.id===r.location_id)||{}).sup_name||L),plabel2:'المورد',party:m.party,plabel:'العميل',material:m.material,gross:unit(m.gross,'كجم'),tare:unit(m.tare,'كجم'),net:unit(m.net,'كجم'),emp:unit(m.emp,'كجم'),grade:esc(m.grade),payable:unit(m.payable,'كجم'),conv:esc(m.conv),price:esc(m.price),noPrice:true,aging:'',total:unit(m.total,'ج.م'),user:m.user,note:m.note,recv:m.receiver,sigs:true,nologo:true},'',false,imgs||'');
 }
 async function printAuto(id){
   const r=S.w.find(x=>x.id===id);if(!r)return;
@@ -1751,6 +1751,7 @@ function pickLoc(id){if(!can.admin())return;try{localStorage.setItem('mz_loc',id
 function locForm(id){
   const l=locs().find(x=>x.id===id)||{name:''};
   modal(`<h2>${id?'تعديل':'إضافة'} موقع</h2><label>اسم الموقع</label><input id="lo-n" value="${esc(l.name)}">
+  <label>اسم المورد (اسم شركتك — يظهر ثابت في خانة «المورد» بالفاتورة الموحدة)</label><input id="lo-sn" value="${esc(l.sup_name||'')}" placeholder="مثال: الشركة الشرقية لتوريد الحاصلات الزراعية">
   <label>رمز الموقع (يظهر قبل رقم الفاتورة)</label><input id="lo-c" value="${esc(l.code||(id?'':String(locs().length+1)))}" maxlength="6">
   <label>أمين العهدة</label><input id="lo-s1" value="${esc(l.sig_c||'')}"><label style="display:flex;gap:8px;align-items:center;color:var(--text)"><input type="checkbox" id="lo-c-on" style="width:auto" ${l.sig_c_on!==false?'checked':''}> يظهر في نسخة العميل</label><label>قباني الشركة</label><input id="lo-s2" value="${esc(l.sig_w||'')}"><label style="display:flex;gap:8px;align-items:center;color:var(--text)"><input type="checkbox" id="lo-w-on" style="width:auto" ${l.sig_w_on!==false?'checked':''}> يظهر في نسخة العميل</label><label>قباني الجمعية</label><input id="lo-s4" value="${esc(l.sig_a||'')}"><label style="display:flex;gap:8px;align-items:center;color:var(--text)"><input type="checkbox" id="lo-sa-on" style="width:auto" ${l.sig_a_on?'checked':''}> يظهر في نسخة العميل</label><label>مدير الموقع</label><input id="lo-s3" value="${esc(l.sig_m||'')}"><label style="display:flex;gap:8px;align-items:center;color:var(--text)"><input type="checkbox" id="lo-m-on" style="width:auto" ${l.sig_m_on!==false?'checked':''}> يظهر في نسخة العميل</label>
   <label style="display:flex;gap:8px;align-items:center;color:var(--text);margin-top:10px"><input type="checkbox" id="lo-cc" style="width:auto" ${l.cust_copy!==false?'checked':''}> يطبع نسخة العميل في فواتير هذا الموقع</label>
@@ -1763,7 +1764,7 @@ async function putLocs(a,msg){
 function saveLoc(id){
   if(!can.admin())return;const n=$('lo-n').value.trim();if(!n)return toast('⚠️ اكتب اسم الموقع',1);
   const a=locs().map(x=>({...x}));
-  const sg={sig_c:$('lo-s1').value.trim(),sig_w:$('lo-s2').value.trim(),sig_m:$('lo-s3').value.trim(),sig_a:$('lo-s4').value.trim(),sig_a_on:$('lo-sa-on').checked,sig_c_on:$('lo-c-on').checked,sig_w_on:$('lo-w-on').checked,sig_m_on:$('lo-m-on').checked};const pid=$('lo-p').value||null,code=$('lo-c').value.trim();if(id){const x=a.find(x=>x.id===id);x.name=n;x.party_id=pid;x.code=code;x.sig_c=sg.sig_c;x.sig_w=sg.sig_w;x.sig_m=sg.sig_m;x.sig_a=sg.sig_a;x.sig_a_on=sg.sig_a_on;x.sig_c_on=sg.sig_c_on;x.sig_w_on=sg.sig_w_on;x.sig_m_on=sg.sig_m_on;x.cust_copy=$('lo-cc').checked}else a.push({id:uid(),name:n,party_id:pid,code,cust_copy:$('lo-cc').checked,...sg});
+  const sg={sig_c:$('lo-s1').value.trim(),sig_w:$('lo-s2').value.trim(),sig_m:$('lo-s3').value.trim(),sig_a:$('lo-s4').value.trim(),sig_a_on:$('lo-sa-on').checked,sig_c_on:$('lo-c-on').checked,sig_w_on:$('lo-w-on').checked,sig_m_on:$('lo-m-on').checked};const pid=$('lo-p').value||null,code=$('lo-c').value.trim();if(id){const x=a.find(x=>x.id===id);x.name=n;x.party_id=pid;x.code=code;x.sig_c=sg.sig_c;x.sig_w=sg.sig_w;x.sig_m=sg.sig_m;x.sig_a=sg.sig_a;x.sig_a_on=sg.sig_a_on;x.sig_c_on=sg.sig_c_on;x.sig_w_on=sg.sig_w_on;x.sig_m_on=sg.sig_m_on;x.cust_copy=$('lo-cc').checked;x.sup_name=$('lo-sn').value.trim()}else a.push({id:uid(),name:n,party_id:pid,code,cust_copy:$('lo-cc').checked,sup_name:$('lo-sn').value.trim(),...sg});
   putLocs(a,(id?'تعديل موقع: ':'إضافة موقع: ')+n);
 }
 function delLoc(id){
