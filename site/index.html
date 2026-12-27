@@ -221,7 +221,7 @@ tr[onclick]{cursor:pointer}tr[onclick]:hover td{background:var(--soft)}
 <div id="toast"></div>
 <div id="ticket"></div>
 
-<script>window.MZ_V=125;
+<script>window.MZ_V=126;
 'use strict';
 /* ====== إعداد القاعدة الأونلاين (اختياري): ضع بيانات Supabase هنا أو من شاشة الإعداد ====== */
 const CLOUD=(window.MZ_CONFIG&&window.MZ_CONFIG.key)?window.MZ_CONFIG:{url:'https://jjzksszpkqfdbuuymszy.supabase.co',key:'sb_publishable_ZlaiRsvqPciZHOc0B2a-vw__OEEkSZn'};
@@ -559,6 +559,32 @@ function usageCard(){
 async function usageLoad(){
   try{const r=await Cloud.sb._json('/rest/v1/rpc/usage_stats',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'},true);if(r.error)throw r.error;S.usage=r.data;render()}catch(e){toast('❌ '+(e.message||e),1)}
 }
+const phDays=()=>+localStorage.getItem('mz_ph_days')||0;
+function photoCard(){
+  if(S.mode!=='cloud'||!can.admin())return'';
+  const d=phDays(),last=+localStorage.getItem('mz_ph_last')||0;
+  return `<div class="card"><b>مسح الصور القديمة تلقائيًا</b><p class="mute" style="font-size:12px">الصور الأقدم من المدة المختارة بتتمسح من السيرفر لتوفير المساحة. بيانات الفواتير نفسها (الأوزان والمبالغ) بتفضل زي ما هي، والمسح نهائي ومفيش رجوع للصور. التشغيل التلقائي بيتم لما تفتح التطبيق بحساب المدير على الجهاز ده.</p>
+  <select onchange="localStorage.setItem('mz_ph_days',this.value);render()"><option value="0" ${!d?'selected':''}>إيقاف (مفيش مسح)</option>${[[30,'شهر'],[90,'٣ شهور'],[180,'٦ شهور'],[365,'سنة']].map(([v,t])=>`<option value="${v}" ${d===v?'selected':''}>مسح الصور الأقدم من ${t}</option>`).join('')}</select>
+  <div class="mute" style="font-size:13px;margin-top:6px">${last?'آخر تشغيل: '+dt(last)+(S.phLast!=null?' • اتمسحت صور '+fmt(S.phLast)+' وزنة':''):'لسه ما اشتغلش'}</div>
+  ${d?'<div class="acts"><button class="btn2" onclick="photoPurge(true)">🧹 تشغيل المسح الآن</button></div>':''}</div>`;
+}
+let phBusy=false;
+async function photoPurge(manual){
+  const days=phDays();if(!days||phBusy||S.mode!=='cloud'||!can.admin())return;
+  if(manual&&!confirm('هتتمسح صور الوزنات الأقدم من '+days+' يوم نهائيًا ومفيش رجوع. متابعة؟'))return;
+  phBusy=true;let n=0;
+  try{
+    const cut=Date.now()-days*86400000,rows=S.w.filter(r=>r.status==='done'&&r.photos&&r.photos.length&&new Date(r.created_at).getTime()<cut).slice(0,150);
+    for(const r of rows){
+      const refs=r.photos.map(p=>p.ref).filter(x=>x&&!String(x).startsWith('data:'));
+      try{await DB.put('weighings',{...r,photos:[]});await DB.delPhotos(refs);const i=S.w.findIndex(x=>x.id===r.id);if(i>=0)S.w[i]={...r,photos:[]};n++}catch(e){}
+    }
+    localStorage.setItem('mz_ph_last',String(Date.now()));S.phLast=n;
+    if(manual){toast('✅ تم مسح صور '+fmt(n)+' وزنة');render()}
+  }finally{phBusy=false}
+}
+function photoAuto(){if(phDays()&&S.user&&Date.now()-(+localStorage.getItem('mz_ph_last')||0)>20*3600000)photoPurge(false)}
+setInterval(photoAuto,3600000);setTimeout(photoAuto,45000);
 function bkCloudCard(){
   if(S.mode!=='cloud'||!can.admin())return'';
   const b=S.bkState,rows=S.bkRows||[];
@@ -979,6 +1005,7 @@ async function saveWeigh(pp){
   if(d.gross===''&&d.tare==='')return toast('⚠️ أدخل وزنة واحدة على الأقل',1);
   if(locsOn()&&!d.loc)return toast('⚠️ اختر الموقع',1);
   if(d.kind==='in'&&!d.party_id)return toast('⚠️ اختر المورد قبل الحفظ',1);
+  if(d.kind==='out'&&!d.party_id)return toast('⚠️ اختر العميل قبل الحفظ',1);
   {const o0=S.rec;if(o0&&o0.locked)return toast('⚠️ الفاتورة معتمدة ومقفولة',1);const ld=(o0&&o0.status==='done')?dayKey(o0.created_at):dayKey(new Date());if(isLocked(ld,(o0&&o0.status==='done')?(o0.location_id||''):(d.loc||'')))return toast('⚠️ '+LOCKMSG,1)}
   const c=compute(d);
   if(c.has&&num(d.gross)<=num(d.tare)&&!confirm('الوزن القائم أقل من أو يساوي الفارغ. متأكد؟'))return;
@@ -2686,6 +2713,7 @@ function vMore(){
   ${adm?bkCard():''}
   ${adm?relayCard():''}
   ${adm?usageCard():''}
+  ${adm?photoCard():''}
   ${adm?bkCloudCard():''}
   <div class="card"><b>المراجعة</b><div class="acts"><button class="btn2" onclick="openAudit()">سجل التدقيق</button><button class="btn2" onclick="notifyPerm()">تفعيل إشعارات المتصفح</button></div></div>
   <div class="card"><b>نسخة احتياطية</b><div class="acts"><button class="btn2" onclick="backup()">تنزيل نسخة</button><button class="btn2" onclick="$('rest').click()">استرجاع</button><input type="file" id="rest" accept=".json" hidden onchange="restore(event)"></div></div>`:''}`;
