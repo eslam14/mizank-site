@@ -221,7 +221,7 @@ tr[onclick]{cursor:pointer}tr[onclick]:hover td{background:var(--soft)}
 <div id="toast"></div>
 <div id="ticket"></div>
 
-<script>window.MZ_V=134;
+<script>window.MZ_V=135;
 'use strict';
 /* ====== إعداد القاعدة الأونلاين (اختياري): ضع بيانات Supabase هنا أو من شاشة الإعداد ====== */
 const CLOUD=(window.MZ_CONFIG&&window.MZ_CONFIG.key)?window.MZ_CONFIG:{url:'https://jjzksszpkqfdbuuymszy.supabase.co',key:'sb_publishable_ZlaiRsvqPciZHOc0B2a-vw__OEEkSZn'};
@@ -540,6 +540,52 @@ async function findDvr(){
   try{const r=await withTimeout(fetch(H.base+'/discover?k='+encodeURIComponent(H.token)),90000);const t=await r.text();
     if(r.ok&&t.startsWith('ok:'))toast('✅ لقيت الـDVR: '+t.slice(3));else toast('❌ ما لقيتش DVR على الشبكة (تأكد من اليوزر والباسورد)',1)}
   catch(e){toast('❌ الوسيط على الكمبيوتر مش شغّال',1)}
+}
+
+/* ====== إعداد وسيط الكاميرات والنسخ الاحتياطي من جوه البرنامج (نسخة الويندوز) ====== */
+async function hsLoad(){
+  const H=window.MZ_HELPER,k=H&&H.token?'?k='+encodeURIComponent(H.token):'';
+  S._hsTried=true;
+  try{const r=await withTimeout(fetch('http://localhost:8787/setup/status'+k),4000);S.hs=await r.json()}catch(e){S.hs='off'}
+  if(S.view==='more')render();
+}
+async function hsSave(){
+  const g=i=>$(i).value.trim(),cfg=S.hs&&S.hs.configured&&S.hs.username;
+  if(!g('hs-user'))return toast('⚠️ اكتب يوزر الـDVR',1);
+  if(!$('hs-pass').value&&!cfg)return toast('⚠️ اكتب باسورد الـDVR',1);
+  const rp=$('hs-rph')?g('hs-rph'):'',rw=$('hs-rpw')?$('hs-rpw').value:'';
+  if((rp&&!rw)||(!rp&&rw))return toast('⚠️ رقم موبايل حساب الوسيط وباسورده لازم يتكتبوا مع بعض',1);
+  const body=JSON.stringify({dvr_ip:g('hs-ip'),dvr_port:g('hs-port'),username:g('hs-user'),password:$('hs-pass').value,cams:g('hs-cams'),backup_dir:g('hs-bk'),relay_phone:rp,relay_pass:rw,site:/^https:\/\//.test(location.origin)?location.origin:''});
+  const H=window.MZ_HELPER,k=H&&H.token?'?k='+encodeURIComponent(H.token):'';
+  try{
+    const r=await withTimeout(fetch('http://localhost:8787/setup'+k,{method:'POST',headers:{'Content-Type':'text/plain'},body}),25000);
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok||!j.ok)return toast('❌ '+(j.error||('الوسيط رفض الحفظ ('+r.status+')')),1);
+    const h={base:'http://localhost:8787',token:j.token,cams:+j.cams};
+    localStorage.setItem('mz_helper',JSON.stringify(h));window.MZ_HELPER=h;helperLink();
+    S.hs=null;S._hsTried=false;toast('✅ اتحفظ. الكاميرات والنسخ الاحتياطي اتربطوا');render();
+  }catch(e){toast('❌ الوسيط مش شغال على الجهاز ده',1)}
+}
+function helperSetupCard(){
+  if(!can.admin()||/Android|iPhone|iPad|iPod/i.test(navigator.userAgent))return'';
+  if(!S._hsTried){S.hs=null;setTimeout(hsLoad,30)}
+  const st=S.hs,H=window.MZ_HELPER;
+  const head='<b>إعداد وسيط الكاميرات والنسخ الاحتياطي (على كمبيوتر الميزان)</b>';
+  if(!st)return `<div class="card">${head}<p class="mute" style="font-size:12px">جارٍ فحص الوسيط على الجهاز ده…</p></div>`;
+  if(st==='off')return `<div class="card">${head}<p class="mute" style="font-size:12px">الوسيط مش شغّال على الجهاز ده. ده بيظهر على كمبيوتر الويندوز بس: افتح مجلد Mizanik وشغّل <b>Install.bat</b> مرة واحدة، وبعدها افتح ميزانك من اختصار سطح المكتب.</p><div class="acts"><button class="btn2" onclick="S._hsTried=false;S.hs=null;render()">إعادة الفحص</button></div></div>`;
+  const ok=st.configured&&H&&H.token,det=ok&&st.username?st:{};
+  const e=v=>esc(v==null?'':String(v));
+  return `<div class="card">${head}
+  <div style="font-size:13px;margin:6px 0">${st.configured?(ok?'✅ الوسيط شغّال ومتظبّط على الجهاز ده':'⚠️ الوسيط متظبّط على جهاز/متصفح تاني. افتح ميزانك من اختصار Mizanik على نفس الكمبيوتر'):'⏳ الوسيط شغّال ومحتاج إعداد لأول مرة'}</div>
+  ${st.configured&&!ok?'':`<label>IP جهاز الـDVR (سيبه فاضي = يدوّر عليه لوحده)</label><input id="hs-ip" inputmode="decimal" value="${e(det.dvr_ip)}" placeholder="مثال: 192.168.1.64">
+  <div class="row"><div><label>بورت الـDVR</label><input id="hs-port" inputmode="numeric" value="${e(det.dvr_port||'80')}"></div><div><label>عدد الكاميرات</label><input id="hs-cams" inputmode="numeric" value="${e(det.cams||'3')}"></div></div>
+  <label>يوزر الـDVR (مشاهدة فقط)</label><input id="hs-user" autocomplete="off" value="${e(det.username)}">
+  <label>باسورد الـDVR</label><input id="hs-pass" type="password" autocomplete="new-password" placeholder="${det.username?'سيبه فاضي لو مش هتغيّره':''}">
+  <label>فولدر النسخ الاحتياطي على الكمبيوتر (سيبه فاضي = المستندات\MizanikBackup)</label><input id="hs-bk" dir="ltr" value="${e(det.backup_dir)}" placeholder="D:\MizanikBackup">
+  ${S.mode==='cloud'?`<div class="mute" style="font-size:12px;margin-top:10px">لو عايز الصور توصل لأي موبايل أو كمبيوتر في الموقع: اعمل موظف صلاحية «ميزان» للموقع ده (المزيد ← المستخدمين) وحط رقمه وباسورده هنا. اختياري.</div>
+  <label>رقم موبايل حساب الوسيط</label><input id="hs-rph" inputmode="numeric" value="${e(det.relay_phone)}"><label>باسورد حساب الوسيط</label><input id="hs-rpw" type="password" autocomplete="new-password" placeholder="${det.relay?'سيبه فاضي لو مش هتغيّره':''}">`:''}
+  <div class="acts"><button class="btn" onclick="hsSave()">حفظ وربط</button><button class="btn2" onclick="S._hsTried=false;S.hs=null;render()">إعادة الفحص</button></div>
+  <p class="mute" style="font-size:12px">الباسورد بيتحفظ مشفّر على حساب ويندوز ده بس، ومبيتبعتش لأي مكان تاني. بعد الحفظ روح المزيد ← الكاميرات واضغط «اختبار الكل».</p>`}</div>`;
 }
 function relayCard(){
   if(S.mode!=='cloud'||!can.admin())return'';
@@ -1254,12 +1300,13 @@ async function bkFlush(){
   if(m){localStorage.setItem('mz_helper',JSON.stringify({base:'http://localhost:8787',token:m[1],cams:+m[2]}));history.replaceState(null,'',location.pathname+location.search)}
   if(!window.MZ_HELPER){const h=JSON.parse(localStorage.getItem('mz_helper')||'null');if(h&&h.token)window.MZ_HELPER=h}
 }catch(e){}})();
-(function helperLink(){try{
+function helperLink(){try{
   const H=window.MZ_HELPER;if(!H||!H.base||!H.token)return;
   const old=camList(),keep=old.filter(c=>!String(c.id).startsWith('hlp')),a=[...keep];
   for(let i=1;i<=(+H.cams||0);i++){const o=old.find(c=>c.id==='hlp'+i);a.push({id:'hlp'+i,name:o?o.name:'كاميرا '+i,type:'ip',url:H.base+'/snap/'+i+'?k='+H.token,on:o?o.on:true})}
   camSave(a);localStorage.setItem('mz_bk_url',H.base+'/backup?k='+H.token);window.MZ_LINKED=true;
-}catch(e){}})();
+}catch(e){}}
+helperLink();
 function bkSave(){const v=($('bk-url').value||'').trim();if(v&&!/^http:\/\/(localhost|127\.0\.0\.1):\d+\/backup\?k=/i.test(v))return toast('الرابط لازم يبدأ بـ http://localhost:8787/backup?k=',1);if(v)localStorage.setItem('mz_bk_url',v);else localStorage.removeItem('mz_bk_url');toast(v?'✅ النسخ الاحتياطي مفعّل':'تم إيقاف النسخ الاحتياطي');render()}
 async function bkTest(){const u=bkUrl();if(!u)return toast('اكتب الرابط واحفظ الأول',1);try{const r=await fetch(u.replace('/backup?','/health?'));toast(r.ok?'✅ الوسيط شغّال':'❌ الوسيط رد بخطأ '+r.status,!r.ok)}catch(e){toast('❌ مش قادر أوصل للوسيط. شغّل Start.bat على الكمبيوتر.',1)}}
 async function bkFull(silent){
@@ -2734,6 +2781,7 @@ function vMore(){
   ${adm?devCard():''}
   ${adm?manFixedCard():''}
   ${adm?bkCard():''}
+  ${adm?helperSetupCard():''}
   ${adm?relayCard():''}
   ${adm?usageCard():''}
   ${adm?photoCard():''}
