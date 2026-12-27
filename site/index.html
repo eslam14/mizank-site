@@ -221,7 +221,7 @@ tr[onclick]{cursor:pointer}tr[onclick]:hover td{background:var(--soft)}
 <div id="toast"></div>
 <div id="ticket"></div>
 
-<script>window.MZ_V=132;
+<script>window.MZ_V=133;
 'use strict';
 /* ====== إعداد القاعدة الأونلاين (اختياري): ضع بيانات Supabase هنا أو من شاشة الإعداد ====== */
 const CLOUD=(window.MZ_CONFIG&&window.MZ_CONFIG.key)?window.MZ_CONFIG:{url:'https://jjzksszpkqfdbuuymszy.supabase.co',key:'sb_publishable_ZlaiRsvqPciZHOc0B2a-vw__OEEkSZn'};
@@ -805,10 +805,10 @@ function psOpen(id){
   dd.hidden=false;
 }
 function psClose(id){const dd=$(id+'-dd');if(dd)dd.hidden=true;psync(id)}
+const locSup=id=>((locs().find(x=>x.id===id)||{}).sup_name)||locName(id)||'';
 function drvFromParty(){
   const d=S.draft,el=$('f-driver');if(!d||!el||d.kind!=='in')return;
-  const p=S.parties.find(x=>x.id===d.party_id);if(!p)return;
-  if(!el.value.trim()||el.value===S._drvAuto){el.value=p.name;S._drvAuto=p.name;D('driver',p.name)}
+  const p=S.parties.find(x=>x.id===d.party_id);el.value=p?p.name:'';D('driver',el.value);
 }
 function psPick(id,v){const sel=$(id),inp=$(id+'-q');if(!sel)return;sel.value=v;sel.dispatchEvent(new Event('change'));if(inp)inp.blur();const dd=$(id+'-dd');if(dd)dd.hidden=true;psync(id,1)}
 function psync(id,force){const sel=$(id),inp=$(id+'-q');if(!sel||!inp)return;if(!force&&document.activeElement===inp)return;const o=sel.selectedOptions[0];inp.value=sel.value&&o?o.text:''}
@@ -825,9 +825,9 @@ function fillParties(){
 function setKind(k){
   D('kind',k);$('k-in').classList.toggle('on',k==='in');$('k-out').classList.toggle('on',k==='out');
   {const lp0=locParty();D('peer_id',k==='in'&&lp0?lp0.id:'')}
-  if($('sup-box')){$('sup-box').hidden=k!=='out';$('peer-box').hidden=k==='out';$('sup-name').value=locName(S.draft.loc)||''}
+  if($('sup-box')){$('sup-box').hidden=false;$('peer-box').hidden=k==='out';$('sup-name').value=locSup(S.draft.loc);if($('drv-box'))$('drv-box').hidden=k==='in';drvFromParty()}
   {const lp=locParty();if(k==='out'&&lp&&!S.draft.party_id){D('party_id',lp.id);$('f-party').value=lp.id;psync('f-party',1)}}
-  fillParties();$('lbl-party').innerHTML=(k==='in'?'المورد (يظهر في نسخة المورد)':'العميل (يظهر في نسخة العميل)')+' <a href="#" onclick="addPartyQuick();return false" style="font-size:12px;font-weight:600;margin-inline-start:6px">＋ جديد</a>';$('lbl-peer').textContent=k==='in'?'العميل (يظهر في نسخة العميل)':'المورد (يظهر في نسخة المورد)';$('recv-box').hidden=k!=='out';
+  fillParties();$('lbl-party').innerHTML=(k==='in'?'اسم السائق (التاجر — من صفحة الموردين)':'العميل (يظهر في نسخة العميل)')+' <a href="#" onclick="addPartyQuick();return false" style="font-size:12px;font-weight:600;margin-inline-start:6px">＋ جديد</a>';$('lbl-peer').textContent=k==='in'?'العميل (يظهر في نسخة العميل)':'المورد (يظهر في نسخة المورد)';$('recv-box').hidden=k!=='out';
   if(S.draft.material_id)onMat(S.draft.material_id);
 }
 const DDU={weighing:'على الوزنة',ardeb:'على الأردب',ton:'على الطن'};
@@ -864,10 +864,10 @@ function vNew(){
     <input id="f-plate" list="dl-plates" value="${esc(d.plate)}" ${S.editId?'disabled':''} oninput="D('plate',this.value);plateChosen(this.value)" onchange="plateChosen(this.value)" placeholder="مثال: ص ن ع 1234">
     <datalist id="dl-plates">${plates.map(p=>`<option value="${esc(p)}">`).join('')}</datalist>
     <div id="plate-note"></div>
-    <label>السائق</label><input id="f-driver" value="${esc(d.driver)}" oninput="D('driver',this.value)">
-    <div class="row"><div><label id="lbl-party">${d.kind==='in'?'المورد (يظهر في نسخة المورد)':'العميل (يظهر في نسخة العميل)'} <a href="#" onclick="addPartyQuick();return false" style="font-size:12px;font-weight:600;margin-inline-start:6px">＋ جديد</a></label><select id="f-party" style="display:none" onchange="D('party_id',this.value);drvFromParty()"><option value="">—</option>${opt(byName(S.parties.filter(p=>partyFits(p,d.kind,d.party_id))),d.party_id)}</select>${psr('f-party','اكتب اسم للبحث...')}</div>
+    <div id="drv-box" ${d.kind==='in'?'hidden':''}><label>السائق</label><input id="f-driver" value="${esc(d.driver)}" oninput="D('driver',this.value)"></div>
+    <div class="row"><div><label id="lbl-party">${d.kind==='in'?'اسم السائق (التاجر — من صفحة الموردين)':'العميل (يظهر في نسخة العميل)'} <a href="#" onclick="addPartyQuick();return false" style="font-size:12px;font-weight:600;margin-inline-start:6px">＋ جديد</a></label><select id="f-party" style="display:none" onchange="D('party_id',this.value);drvFromParty()"><option value="">—</option>${opt(byName(S.parties.filter(p=>partyFits(p,d.kind,d.party_id))),d.party_id)}</select>${psr('f-party','اكتب اسم للبحث...')}</div>
     <div><label>الصنف</label><select id="f-mat" onchange="onMat(this.value)"><option value="">—</option>${opt(byName(S.materials),d.material_id)}</select></div></div>
-    <div id="sup-box" ${d.kind==='out'?'':'hidden'}><label>المورد (موقع التخزين — يظهر في نسخة المورد)</label><input id="sup-name" readonly value="${esc(locName(d.loc)||'')}" style="background:#f1f3f2"></div>
+    <div id="sup-box"><label>المورد (ثابت من الموقع)</label><input id="sup-name" readonly value="${esc(locSup(d.loc))}" style="background:#f1f3f2"></div>
     <div id="peer-box" ${d.kind==='out'?'hidden':''}><label id="lbl-peer">${d.kind==='in'?'العميل (يظهر في نسخة العميل)':'المورد (يظهر في نسخة المورد)'}</label><select id="f-peer" style="display:none" onchange="D('peer_id',this.value)"><option value="">—</option>${opt(byName(S.parties.filter(p=>partyFits(p,d.kind==='in'?'out':'in',d.peer_id))),d.peer_id)}</select>${psr('f-peer','اكتب اسم للبحث...')}</div>
     <div id="stk"></div>
     <div id="recv-box" ${d.kind==='out'?'':'hidden'}><label>اسم المستلم (يظهر في الفاتورة)</label><input id="f-recv" value="${esc(d.receiver||'')}" oninput="D('receiver',this.value)" placeholder="اسم الشخص اللي هيستلم من الميزان"></div>
@@ -1009,7 +1009,7 @@ async function saveWeigh(pp){
   if(!d.plate.trim())return toast('⚠️ اكتب رقم الشاحنة',1);
   if(d.gross===''&&d.tare==='')return toast('⚠️ أدخل وزنة واحدة على الأقل',1);
   if(locsOn()&&!d.loc)return toast('⚠️ اختر الموقع',1);
-  if(d.kind==='in'&&!d.party_id)return toast('⚠️ اختر المورد قبل الحفظ',1);
+  if(d.kind==='in'&&!d.party_id)return toast('⚠️ اختر السائق (التاجر) قبل الحفظ',1);if(d.kind==='in'){const pp=S.parties.find(x=>x.id===d.party_id);if(pp)d.driver=pp.name}
   if(d.kind==='out'&&!d.party_id)return toast('⚠️ اختر العميل قبل الحفظ',1);
   {const o0=S.rec;if(o0&&o0.locked)return toast('⚠️ الفاتورة معتمدة ومقفولة',1);const ld=(o0&&o0.status==='done')?dayKey(o0.created_at):dayKey(new Date());if(isLocked(ld,(o0&&o0.status==='done')?(o0.location_id||''):(d.loc||'')))return toast('⚠️ '+LOCKMSG,1)}
   const c=compute(d);
@@ -1569,7 +1569,7 @@ const locTag=(id)=>{if(!locsOn())return{};if(id===undefined)id=curLocId();return
 const dLoc=()=>locsOn()?((S.draft&&S.draft.loc!==undefined)?S.draft.loc:curLocId()):'';
 function onLoc(v){
   const prev=S.draft?S.draft.loc:'',pp=prev?locParty(prev):null;
-  D('loc',v);if($('sup-name'))$('sup-name').value=locName(v)||'';
+  D('loc',v);if($('sup-name'))$('sup-name').value=locSup(v);
   const lp=locParty(v);
   if(S.draft){
     const k=S.draft.kind==='in'?'peer_id':'party_id';
