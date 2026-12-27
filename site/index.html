@@ -221,7 +221,7 @@ tr[onclick]{cursor:pointer}tr[onclick]:hover td{background:var(--soft)}
 <div id="toast"></div>
 <div id="ticket"></div>
 
-<script>window.MZ_V=140;
+<script>window.MZ_V=141;
 'use strict';
 /* ====== إعداد القاعدة الأونلاين (اختياري): ضع بيانات Supabase هنا أو من شاشة الإعداد ====== */
 const CLOUD=(window.MZ_CONFIG&&window.MZ_CONFIG.key)?window.MZ_CONFIG:{url:'https://jjzksszpkqfdbuuymszy.supabase.co',key:'sb_publishable_ZlaiRsvqPciZHOc0B2a-vw__OEEkSZn'};
@@ -556,7 +556,7 @@ async function hsSave(){
   if(!$('hs-pass').value&&!cfg)return toast('⚠️ اكتب باسورد الـDVR',1);
   const rp=$('hs-rph')?g('hs-rph'):'',rw=$('hs-rpw')?$('hs-rpw').value:'';
   if((rp&&!rw)||(!rp&&rw))return toast('⚠️ رقم موبايل حساب الوسيط وباسورده لازم يتكتبوا مع بعض',1);
-  const body=JSON.stringify({dvr_ip:g('hs-ip'),dvr_port:g('hs-port'),username:g('hs-user'),password:$('hs-pass').value,cams:g('hs-cams'),backup_dir:g('hs-bk'),relay_phone:rp,relay_pass:rw,site:/^https:\/\//.test(location.origin)?location.origin:''});
+  const body=JSON.stringify({dvr_ip:g('hs-ip'),dvr_port:g('hs-port'),username:g('hs-user'),password:$('hs-pass').value,cams:g('hs-cams'),backup_dir:g('hs-bk'),backup_dir2:g('hs-bk2'),relay_phone:rp,relay_pass:rw,site:/^https:\/\//.test(location.origin)?location.origin:''});
   const H=window.MZ_HELPER,k=H&&H.token?'?k='+encodeURIComponent(H.token):'';
   try{
     const r=await withTimeout(fetch('http://localhost:8787/setup'+k,{method:'POST',headers:{'Content-Type':'text/plain'},body}),25000);
@@ -583,6 +583,8 @@ function helperSetupCard(){
   <label>يوزر الـDVR (مشاهدة فقط)</label><input id="hs-user" autocomplete="off" value="${e(det.username)}">
   <label>باسورد الـDVR</label><input id="hs-pass" type="password" autocomplete="new-password" placeholder="${det.username?'سيبه فاضي لو مش هتغيّره':''}">
   <label>فولدر النسخ الاحتياطي على الكمبيوتر (سيبه فاضي = المستندات\MizanikBackup)</label><input id="hs-bk" dir="ltr" value="${e(det.backup_dir)}" placeholder="D:\MizanikBackup">
+  <label>فولدر النسخ الثاني على فلاش (اختياري) — بيتنسخ عليه تلقائي لو الفلاش موصول</label><input id="hs-bk2" dir="ltr" value="${e(det.backup_dir2)}" placeholder="F:\MizanikBackup">
+  ${det.backup_dir2?`<div style="font-size:12px;margin:4px 0">${det.bk2_state==='ok'?'✅ آخر نسخة على الفلاش: '+e(String(det.bk2_last).replace('T',' ')):det.bk2_state==='missing'?'⚠️ الفلاش مش موصول أو الدرايف اتغير. وصّله وهيتنسخ في النسخة الجاية':'⏳ مستني أول نسخة'}</div>`:''}
   ${S.mode==='cloud'?`<div class="mute" style="font-size:12px;margin-top:10px">لو عايز الصور توصل لأي موبايل أو كمبيوتر في الموقع: اعمل موظف صلاحية «ميزان» للموقع ده (المزيد ← المستخدمين) وحط رقمه وباسورده هنا. اختياري.</div>
   <label>رقم موبايل حساب الوسيط</label><input id="hs-rph" inputmode="numeric" value="${e(det.relay_phone)}"><label>باسورد حساب الوسيط</label><input id="hs-rpw" type="password" autocomplete="new-password" placeholder="${det.relay?'سيبه فاضي لو مش هتغيّره':''}">`:''}
   <div class="acts"><button class="btn" onclick="hsSave()">حفظ وربط</button><button class="btn2" onclick="S._hsTried=false;S.hs=null;render()">إعادة الفحص</button></div>
