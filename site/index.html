@@ -221,7 +221,7 @@ tr[onclick]{cursor:pointer}tr[onclick]:hover td{background:var(--soft)}
 <div id="toast"></div>
 <div id="ticket"></div>
 
-<script>window.MZ_V=124;
+<script>window.MZ_V=125;
 'use strict';
 /* ====== إعداد القاعدة الأونلاين (اختياري): ضع بيانات Supabase هنا أو من شاشة الإعداد ====== */
 const CLOUD=(window.MZ_CONFIG&&window.MZ_CONFIG.key)?window.MZ_CONFIG:{url:'https://jjzksszpkqfdbuuymszy.supabase.co',key:'sb_publishable_ZlaiRsvqPciZHOc0B2a-vw__OEEkSZn'};
@@ -1230,14 +1230,21 @@ async function bkFlush(){
 }catch(e){}})();
 function bkSave(){const v=($('bk-url').value||'').trim();if(v&&!/^http:\/\/(localhost|127\.0\.0\.1):\d+\/backup\?k=/i.test(v))return toast('الرابط لازم يبدأ بـ http://localhost:8787/backup?k=',1);if(v)localStorage.setItem('mz_bk_url',v);else localStorage.removeItem('mz_bk_url');toast(v?'✅ النسخ الاحتياطي مفعّل':'تم إيقاف النسخ الاحتياطي');render()}
 async function bkTest(){const u=bkUrl();if(!u)return toast('اكتب الرابط واحفظ الأول',1);try{const r=await fetch(u.replace('/backup?','/health?'));toast(r.ok?'✅ الوسيط شغّال':'❌ الوسيط رد بخطأ '+r.status,!r.ok)}catch(e){toast('❌ مش قادر أوصل للوسيط. شغّل Start.bat على الكمبيوتر.',1)}}
-async function bkFull(){
-  const u=bkUrl();if(!u)return toast('فعّل النسخ الاحتياطي الأول',1);
-  try{const all={saved_at:new Date().toISOString(),by:S.user.name};for(const t of TABLES){try{let rows=await DB.all(t);if(t==='weighings')rows=rows.map(r=>({...r,photos:(r.photos||[]).map(p=>({step:p.step}))}));all[t]=rows}catch(e){}}
-    const r=await fetch(u.replace('/backup?','/backup/full?'),{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(all)});toast(r.ok?'✅ تم حفظ نسخة كاملة في فولدر النسخ الاحتياطي':'❌ فشل: '+r.status,!r.ok)}
-  catch(e){toast('❌ مش قادر أوصل للوسيط. شغّل Start.bat.',1)}
+async function bkFull(silent){
+  const u=bkUrl();if(!u)return silent?false:toast('فعّل النسخ الاحتياطي الأول',1);
+  try{const all={saved_at:new Date().toISOString(),by:S.user.name,role:S.user.role,auto:!!silent};for(const t of TABLES){try{let rows=await DB.all(t);if(t==='weighings')rows=rows.map(r=>({...r,photos:(r.photos||[]).map(p=>({step:p.step}))}));all[t]=rows}catch(e){}}
+    const r=await fetch(u.replace('/backup?','/backup/full?'),{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(all)});if(r.ok)try{localStorage.setItem('mz_bk_full',String(Date.now()))}catch(e){}if(!silent)toast(r.ok?'✅ تم حفظ نسخة كاملة في فولدر النسخ الاحتياطي':'❌ فشل: '+r.status,!r.ok);return r.ok}
+  catch(e){if(!silent)toast('❌ مش قادر أوصل للوسيط. شغّل Start.bat.',1);return false}
 }
+let bkAutoBusy=false;
+async function bkAuto(){
+  if(bkAutoBusy||!S.user||!bkUrl()||!can.mgr())return;
+  const last=+localStorage.getItem('mz_bk_full')||0;if(Date.now()-last<6*3600000)return;
+  bkAutoBusy=true;try{await bkFull(true)}finally{bkAutoBusy=false}
+}
+setInterval(bkAuto,600000);setTimeout(bkAuto,25000);
 function bkCard(){
-  return `<div class="card"><b>نسخ احتياطي على كمبيوتر الميزان</b><p class="mute" style="font-size:12px">كل تعديل (فاتورة، دفعة، عميل...) بيتسجل في الفولدر اللي اخترته على الكمبيوتر، وصور الفواتير بتتحفظ فيه كملفات. محتاج وسيط الكاميرات شغّال (Start.bat). الرابط بيظهر لك في آخر Setup.bat.</p><label>رابط النسخ الاحتياطي</label><input id="bk-url" dir="ltr" placeholder="http://localhost:8787/backup?k=..." value="${esc(bkUrl())}"><div class="acts"><button class="btn" onclick="bkSave()">حفظ</button><button class="btn2" onclick="bkTest()">اختبار الوسيط</button><button class="btn2" onclick="bkFull()">نسخة كاملة الآن</button></div><div class="mute" style="font-size:12px">${window.MZ_LINKED?'مربوط تلقائي بوسيط الكاميرات':bkUrl()?'مفعّل':'متوقف'}</div></div>`;
+  return `<div class="card"><b>نسخ احتياطي على كمبيوتر الميزان</b><div class="mute" style="font-size:12px;margin-top:4px">نسخة كاملة تلقائية كل ٦ ساعات (والتطبيق مفتوح) • آخر واحدة: ${(+localStorage.getItem('mz_bk_full'))?dt(+localStorage.getItem('mz_bk_full')):'لسه'}</div><p class="mute" style="font-size:12px">كل تعديل (فاتورة، دفعة، عميل...) بيتسجل في الفولدر اللي اخترته على الكمبيوتر، وصور الفواتير بتتحفظ فيه كملفات. محتاج وسيط الكاميرات شغّال (Start.bat). الرابط بيظهر لك في آخر Setup.bat.</p><label>رابط النسخ الاحتياطي</label><input id="bk-url" dir="ltr" placeholder="http://localhost:8787/backup?k=..." value="${esc(bkUrl())}"><div class="acts"><button class="btn" onclick="bkSave()">حفظ</button><button class="btn2" onclick="bkTest()">اختبار الوسيط</button><button class="btn2" onclick="bkFull()">نسخة كاملة الآن</button></div><div class="mute" style="font-size:12px">${window.MZ_LINKED?'مربوط تلقائي بوسيط الكاميرات':bkUrl()?'مفعّل':'متوقف'}</div></div>`;
 }
 function vRecords(){
   const f=S.f;
