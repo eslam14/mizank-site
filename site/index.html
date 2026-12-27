@@ -221,7 +221,7 @@ tr[onclick]{cursor:pointer}tr[onclick]:hover td{background:var(--soft)}
 <div id="toast"></div>
 <div id="ticket"></div>
 
-<script>window.MZ_V=130;
+<script>window.MZ_V=131;
 'use strict';
 /* ====== إعداد القاعدة الأونلاين (اختياري): ضع بيانات Supabase هنا أو من شاشة الإعداد ====== */
 const CLOUD=(window.MZ_CONFIG&&window.MZ_CONFIG.key)?window.MZ_CONFIG:{url:'https://jjzksszpkqfdbuuymszy.supabase.co',key:'sb_publishable_ZlaiRsvqPciZHOc0B2a-vw__OEEkSZn'};
@@ -805,6 +805,11 @@ function psOpen(id){
   dd.hidden=false;
 }
 function psClose(id){const dd=$(id+'-dd');if(dd)dd.hidden=true;psync(id)}
+function drvFromParty(){
+  const d=S.draft,el=$('f-driver');if(!d||!el||d.kind!=='in')return;
+  const p=S.parties.find(x=>x.id===d.party_id);if(!p)return;
+  if(!el.value.trim()||el.value===S._drvAuto){el.value=p.name;S._drvAuto=p.name;D('driver',p.name)}
+}
 function psPick(id,v){const sel=$(id),inp=$(id+'-q');if(!sel)return;sel.value=v;sel.dispatchEvent(new Event('change'));if(inp)inp.blur();const dd=$(id+'-dd');if(dd)dd.hidden=true;psync(id,1)}
 function psync(id,force){const sel=$(id),inp=$(id+'-q');if(!sel||!inp)return;if(!force&&document.activeElement===inp)return;const o=sel.selectedOptions[0];inp.value=sel.value&&o?o.text:''}
 const psyncAll=()=>{psync('f-party');psync('f-peer')};
@@ -860,7 +865,7 @@ function vNew(){
     <datalist id="dl-plates">${plates.map(p=>`<option value="${esc(p)}">`).join('')}</datalist>
     <div id="plate-note"></div>
     <label>السائق</label><input id="f-driver" value="${esc(d.driver)}" oninput="D('driver',this.value)">
-    <div class="row"><div><label id="lbl-party">${d.kind==='in'?'المورد (يظهر في نسخة المورد)':'العميل (يظهر في نسخة العميل)'} <a href="#" onclick="addPartyQuick();return false" style="font-size:12px;font-weight:600;margin-inline-start:6px">＋ جديد</a></label><select id="f-party" style="display:none" onchange="D('party_id',this.value)"><option value="">—</option>${opt(byName(S.parties.filter(p=>partyFits(p,d.kind,d.party_id))),d.party_id)}</select>${psr('f-party','اكتب اسم للبحث...')}</div>
+    <div class="row"><div><label id="lbl-party">${d.kind==='in'?'المورد (يظهر في نسخة المورد)':'العميل (يظهر في نسخة العميل)'} <a href="#" onclick="addPartyQuick();return false" style="font-size:12px;font-weight:600;margin-inline-start:6px">＋ جديد</a></label><select id="f-party" style="display:none" onchange="D('party_id',this.value);drvFromParty()"><option value="">—</option>${opt(byName(S.parties.filter(p=>partyFits(p,d.kind,d.party_id))),d.party_id)}</select>${psr('f-party','اكتب اسم للبحث...')}</div>
     <div><label>الصنف</label><select id="f-mat" onchange="onMat(this.value)"><option value="">—</option>${opt(byName(S.materials),d.material_id)}</select></div></div>
     <div id="sup-box" ${d.kind==='out'?'':'hidden'}><label>المورد (موقع التخزين — يظهر في نسخة المورد)</label><input id="sup-name" readonly value="${esc(locName(d.loc)||'')}" style="background:#f1f3f2"></div>
     <div id="peer-box" ${d.kind==='out'?'hidden':''}><label id="lbl-peer">${d.kind==='in'?'العميل (يظهر في نسخة العميل)':'المورد (يظهر في نسخة المورد)'}</label><select id="f-peer" style="display:none" onchange="D('peer_id',this.value)"><option value="">—</option>${opt(byName(S.parties.filter(p=>partyFits(p,d.kind==='in'?'out':'in',d.peer_id))),d.peer_id)}</select>${psr('f-peer','اكتب اسم للبحث...')}</div>
