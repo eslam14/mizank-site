@@ -221,7 +221,7 @@ tr[onclick]{cursor:pointer}tr[onclick]:hover td{background:var(--soft)}
 <div id="toast"></div>
 <div id="ticket"></div>
 
-<script>window.MZ_V=137;
+<script>window.MZ_V=138;
 'use strict';
 /* ====== إعداد القاعدة الأونلاين (اختياري): ضع بيانات Supabase هنا أو من شاشة الإعداد ====== */
 const CLOUD=(window.MZ_CONFIG&&window.MZ_CONFIG.key)?window.MZ_CONFIG:{url:'https://jjzksszpkqfdbuuymszy.supabase.co',key:'sb_publishable_ZlaiRsvqPciZHOc0B2a-vw__OEEkSZn'};
@@ -881,7 +881,7 @@ function dedCalc(payable){const items=(S.set.deductions||[]).filter(x=>x.name&&+
 function dedTxt(r){return(r.ded_json||[]).map(x=>x.name+' '+fmt(x.amt,2)).join(' | ')}
 function compute(d){
   const g=d.gross===''?null:num(d.gross),t=d.tare===''?null:num(d.tare),has=g!==null&&t!==null;
-  const net=has?Math.max(0,g-t):0,emp=num(d.empties_count)*num(d.empties_unit),ded=num(d.ded_kg);
+  const net=has?Math.max(0,g-t):0,emp0=num(d.empties_count)*num(d.empties_unit),emp=emp0>=5?Math.round(emp0/10)*10:emp0,ded=num(d.ded_kg);
   const gr=d.grade_idx===''?null:S.set.grades[+d.grade_idx],pct=0;
   const gd=Math.max(0,net-emp)*pct/100,payable=Math.max(0,net-emp-gd),price=num(d.price);
   const base=d.price_unit==='ardeb'?payable/ARDEB*price:payable/1000*price,agpt=num(d.aging_pt),ag=agpt*payable/1000;
