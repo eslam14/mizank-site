@@ -221,7 +221,7 @@ tr[onclick]{cursor:pointer}tr[onclick]:hover td{background:var(--soft)}
 <div id="toast"></div>
 <div id="ticket"></div>
 
-<script>window.MZ_V=136;
+<script>window.MZ_V=137;
 'use strict';
 /* ====== إعداد القاعدة الأونلاين (اختياري): ضع بيانات Supabase هنا أو من شاشة الإعداد ====== */
 const CLOUD=(window.MZ_CONFIG&&window.MZ_CONFIG.key)?window.MZ_CONFIG:{url:'https://jjzksszpkqfdbuuymszy.supabase.co',key:'sb_publishable_ZlaiRsvqPciZHOc0B2a-vw__OEEkSZn'};
@@ -1038,7 +1038,7 @@ function weighWarnings(d,c){
   if(d.kind==='out'&&c.has&&d.material_id){const bal=stockBal(d.material_id,dLoc(),cur);if(c.payable>bal+0.001)w.push('الكمية المصروفة ('+fmt(c.payable,1)+' كجم) أكبر من رصيد المخزون المتاح ('+fmt(bal,1)+' كجم)')}
   const ts=prior.filter(r=>r.tare>0).sort((x,y)=>String(y.created_at).localeCompare(String(x.created_at))).slice(0,5).map(r=>+r.tare).sort((x,y)=>x-y);
   if(d.tare!==''&&ts.length){const md=ts.length%2?ts[(ts.length-1)/2]:(ts[ts.length/2-1]+ts[ts.length/2])/2,df=Math.abs(num(d.tare)-md),pc=df/md*100;
-    if(pc>5&&df>=100)w.push('⚖️ الوزن الفارغ ('+fmt(num(d.tare))+' كجم) '+(num(d.tare)>md?'أكبر':'أقل')+' من المعتاد للعربية دي بـ '+fmt(df)+' كجم ('+fmt(pc,1)+'%). المعتاد حوالي '+fmt(md)+' كجم (من آخر '+ts.length+' وزنات). راجع الوزنة أو اطلب إعادة الوزن')}
+    if(df>=50)w.push('⚖️ الوزن الفارغ ('+fmt(num(d.tare))+' كجم) '+(num(d.tare)>md?'أكبر':'أقل')+' من المعتاد للعربية دي بـ '+fmt(df)+' كجم ('+fmt(pc,1)+'%). المعتاد حوالي '+fmt(md)+' كجم (من آخر '+ts.length+' وزنات). راجع الوزنة أو اطلب إعادة الوزن')}
   return w;
 }
 async function mergePhotos(list){
