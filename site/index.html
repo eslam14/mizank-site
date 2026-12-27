@@ -221,7 +221,7 @@ tr[onclick]{cursor:pointer}tr[onclick]:hover td{background:var(--soft)}
 <div id="toast"></div>
 <div id="ticket"></div>
 
-<script>window.MZ_V=131;
+<script>window.MZ_V=132;
 'use strict';
 /* ====== إعداد القاعدة الأونلاين (اختياري): ضع بيانات Supabase هنا أو من شاشة الإعداد ====== */
 const CLOUD=(window.MZ_CONFIG&&window.MZ_CONFIG.key)?window.MZ_CONFIG:{url:'https://jjzksszpkqfdbuuymszy.supabase.co',key:'sb_publishable_ZlaiRsvqPciZHOc0B2a-vw__OEEkSZn'};
@@ -967,9 +967,9 @@ function plateChosen(v){
   const last=S.w.find(r=>same(r)&&r.status==='done'&&r.kind===S.draft.kind)||S.w.find(r=>same(r)&&r.status==='done');n.innerHTML='';if(!last&&!S.w.some(same))plateSuggest(v,n);
   const ids=[...new Set(S.w.filter(r=>same(r)&&r.status==='done'&&r.kind===S.draft.kind&&r.party_id).map(r=>r.party_id))].filter(id=>S.parties.some(q=>q.id===id)),single=ids.length===1?ids[0]:'';
   if(last){
-    if(!S.draft.driver&&last.driver){$('f-driver').value=last.driver;D('driver',last.driver)}
+    if(!S.draft.driver&&last.driver&&!(S.draft.kind==='in'&&single)){$('f-driver').value=last.driver;D('driver',last.driver)}
     let filled=[];
-    if(single&&!S.draft.party_id){const sp=S.parties.find(q=>q.id===single);D('party_id',single);$('f-party').value=single;psync('f-party',1);filled.push(sp.name)}else if(ids.length>1&&!S.draft.party_id)toast('العربية دي اشتغلت مع أكتر من مورد. اختار المورد.')
+    if(single&&!S.draft.party_id){const sp=S.parties.find(q=>q.id===single);D('party_id',single);$('f-party').value=single;psync('f-party',1);filled.push(sp.name);drvFromParty()}else if(ids.length>1&&!S.draft.party_id)toast('العربية دي اشتغلت مع أكتر من مورد. اختار المورد.')
     if(!S.draft.material_id&&last.material_id&&S.materials.some(q=>q.id===last.material_id)){$('f-mat').value=last.material_id;onMat(last.material_id);filled.push(last.material_name)}
     if(filled.length)toast('تم ملء '+filled.filter(Boolean).join(' • ')+' من آخر مرة')
     if(last.tare!=null&&S.draft.tare==='')n.innerHTML=`<button class="btn2" style="margin-top:10px" onclick="useTare(${last.tare})">استخدام آخر وزن فارغ مسجّل (${fmt(last.tare)} كجم)</button>`;
