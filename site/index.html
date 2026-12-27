@@ -221,7 +221,7 @@ tr[onclick]{cursor:pointer}tr[onclick]:hover td{background:var(--soft)}
 <div id="toast"></div>
 <div id="ticket"></div>
 
-<script>window.MZ_V=135;
+<script>window.MZ_V=136;
 'use strict';
 /* ====== إعداد القاعدة الأونلاين (اختياري): ضع بيانات Supabase هنا أو من شاشة الإعداد ====== */
 const CLOUD=(window.MZ_CONFIG&&window.MZ_CONFIG.key)?window.MZ_CONFIG:{url:'https://jjzksszpkqfdbuuymszy.supabase.co',key:'sb_publishable_ZlaiRsvqPciZHOc0B2a-vw__OEEkSZn'};
@@ -1036,8 +1036,9 @@ function weighWarnings(d,c){
   const w=[],plate=d.plate.trim(),cur=S.rec&&S.rec.id,prior=noPlate(plate)?[]:S.w.filter(r=>r.plate===plate&&r.status==='done'&&r.id!==cur);
   if(c.has&&prior.some(r=>Date.now()-new Date(r.created_at)<30*60000))w.push('الشاحنة دي اتوزنت من أقل من 30 دقيقة');
   if(d.kind==='out'&&c.has&&d.material_id){const bal=stockBal(d.material_id,dLoc(),cur);if(c.payable>bal+0.001)w.push('الكمية المصروفة ('+fmt(c.payable,1)+' كجم) أكبر من رصيد المخزون المتاح ('+fmt(bal,1)+' كجم)')}
-  const lt=prior.find(r=>r.tare!=null);
-  if(d.tare!==''&&lt&&lt.tare>0){const df=Math.abs(num(d.tare)-lt.tare)/lt.tare*100;if(df>10)w.push('الوزن الفارغ مختلف '+fmt(df,0)+'% عن آخر مرة ('+fmt(lt.tare)+' كجم)')}
+  const ts=prior.filter(r=>r.tare>0).sort((x,y)=>String(y.created_at).localeCompare(String(x.created_at))).slice(0,5).map(r=>+r.tare).sort((x,y)=>x-y);
+  if(d.tare!==''&&ts.length){const md=ts.length%2?ts[(ts.length-1)/2]:(ts[ts.length/2-1]+ts[ts.length/2])/2,df=Math.abs(num(d.tare)-md),pc=df/md*100;
+    if(pc>5&&df>=100)w.push('⚖️ الوزن الفارغ ('+fmt(num(d.tare))+' كجم) '+(num(d.tare)>md?'أكبر':'أقل')+' من المعتاد للعربية دي بـ '+fmt(df)+' كجم ('+fmt(pc,1)+'%). المعتاد حوالي '+fmt(md)+' كجم (من آخر '+ts.length+' وزنات). راجع الوزنة أو اطلب إعادة الوزن')}
   return w;
 }
 async function mergePhotos(list){
@@ -2536,7 +2537,7 @@ function printPayRep(){
 const RPAGES=[
  ['الموردين (الوارد)',[['sum_in','ملخص الموردين','إجمالي المشتريات والمدفوع والمتبقي','in','sum'],['acc_in','حسابات الموردين','المستحق والمدفوع والمتبقي لكل مورد','in','acc'],['pay_in','المدفوع للموردين','كل الدفعات: تعديل وحذف وطباعة','in','pay'],['day_in','الوارد حسب اليوم','وزنات وكميات كل يوم','in','day'],['mat_in','الوارد حسب الصنف','الكميات والمبالغ لكل صنف','in','mat'],['gp_in','نظافة كل مورد','الدرجات لكل مورد','in','gp']]],
  ['العملاء (الصادر)',[['sum_out','ملخص العملاء','إجمالي المبيعات والمحصَّل والمتبقي','out','sum'],['acc_out','حسابات العملاء','المستحق والمحصَّل والمتبقي لكل عميل','out','acc'],['pay_out','المحصَّل من العملاء','كل التحصيلات: تعديل وحذف وطباعة','out','pay'],['day_out','الصادر حسب اليوم','وزنات وكميات كل يوم','out','day'],['mat_out','الصادر حسب الصنف','الكميات والمبالغ لكل صنف','out','mat'],['rcv','تقرير المستلمين','وزنات الصادر لكل مستلم','out','rcv']]],
- ['عام',[['qty','الكميات الفعلية والبيان اليومي','الرصيد الحالي وطباعة البيان بين فترتين','', 'qty'],['grades','درجات النظافة','بيان النظافة والرصيد لكل درجة','','grades'],['sum','مقارنة الشراء والبيع','الأرباح والهامش حسب الصنف','','sum'],['ded','تقرير الخصومات','خصم الفوارغ والنظافة','','ded'],['emp','حسب الموظف','وزنات كل موظف','','emp'],['trk','حسب الشاحنة','وزنات كل عربية','','trk'],['dash','لوحة المواقع','مقارنة المواقع','','dash'],['wl','كشف الوزنات','قائمة الوزنات للطباعة والتصدير','','wl'],['full','التقرير الشامل','كل الأقسام في تقرير واحد','','full']]]
+ ['عام',[['dayclose','تقفيل اليوم','ملخص اليوم للطباعة: الوزنات والكميات وحساب كل تاجر','','dayclose'],['qty','الكميات الفعلية والبيان اليومي','الرصيد الحالي وطباعة البيان بين فترتين','', 'qty'],['grades','درجات النظافة','بيان النظافة والرصيد لكل درجة','','grades'],['sum','مقارنة الشراء والبيع','الأرباح والهامش حسب الصنف','','sum'],['ded','تقرير الخصومات','خصم الفوارغ والنظافة','','ded'],['emp','حسب الموظف','وزنات كل موظف','','emp'],['trk','حسب الشاحنة','وزنات كل عربية','','trk'],['dash','لوحة المواقع','مقارنة المواقع','','dash'],['wl','كشف الوزنات','قائمة الوزنات للطباعة والتصدير','','wl'],['full','التقرير الشامل','كل الأقسام في تقرير واحد','','full']]]
 ];
 const RPT=k=>{for(const [,l] of RPAGES){const x=l.find(y=>y[0]===k);if(x)return x}return null};
 const RBASE=()=>{const x=RPT(S.rpage||'');return x?(x[4]||x[0]):''};
@@ -2548,8 +2549,70 @@ function vReports(){
   if(b==='pay')return bar+vPayRep();
   if(b==='grades')return bar+vGrades();
   if(b==='dash')return bar+vDash();
+  if(b==='dayclose')return bar+vDayClose();
   if(b==='qty')return bar+vQtyPage();
   return bar+vRepFin();
+}
+
+/* ====== تقفيل اليوم ====== */
+function dcModel(){
+  const day=S.dcd||dayKey(new Date()),hl=locsOn()?(can.all()?vLoc():curLocId()):'',money=!!can.mgr()&&!NM(),inD=r=>inLoc(r,hl)&&dayKey(r.created_at)===day;
+  const W=S.w.filter(inD),done=W.filter(r=>r.status==='done'),open=W.filter(r=>r.status==='open'),mats={},pin={},pout={};
+  done.forEach(r=>{
+    const k=r.kind==='in'?'in':'out',m=r.material_name||'—',o=mats[m]||(mats[m]={in:{n:0,kg:0},out:{n:0,kg:0}});o[k].n++;o[k].kg+=r.payable||0;
+    const P=k==='in'?pin:pout,pn=r.party_name||'—',q=P[pn]||(P[pn]={id:r.party_id,n:0,kg:0,amt:0});q.n++;q.kg+=r.payable||0;q.amt+=r.total||0;
+  });
+  const kindOf=id=>((S.parties.find(x=>x.id===id)||{}).kind);
+  const pays=money?S.pay.filter(inD):[],exps=money?S.exp.filter(inD):[];
+  const paidOut=pays.filter(x=>kindOf(x.party_id)==='supplier'),collected=pays.filter(x=>kindOf(x.party_id)!=='supplier');
+  const sum=a=>a.reduce((q,x)=>q+(+x.amount||0),0);
+  return{day,hl,money,done,open,mats,pin,pout,paidOut,collected,exIn:exps.filter(x=>x.kind==='income'),exOut:exps.filter(x=>x.kind!=='income'),sum,
+    cin:done.filter(r=>r.kind==='in'),cout:done.filter(r=>r.kind!=='in')};
+}
+function dcHtml(m){
+  const T='style="width:100%;font-size:12px;border-collapse:collapse;margin:4px 0 12px"',kg=v=>fmt(v,1);
+  const ps=(P,paidArr,title,payLbl)=>{
+    const rows=Object.entries(P).sort((a,b)=>a[0].localeCompare(b[0],'ar'));if(!rows.length)return'';
+    const tp={};paidArr.forEach(x=>{tp[x.party_id]=(tp[x.party_id]||0)+(+x.amount||0)});
+    let tn=0,tk=0,ta=0,tpd=0;
+    const body=rows.map(([n,q])=>{const pd=tp[q.id]||0;tn+=q.n;tk+=q.kg;ta+=q.amt;tpd+=pd;
+      return `<tr><td>${esc(n)}</td><td>${fmt(q.n)}</td><td>${kg(q.kg)}</td>${m.money?`<td>${fmt(q.amt,2)}</td><td>${fmt(pd,2)}</td><td>${q.id?fmt(partyStats(q.id).due,2):'—'}</td>`:''}</tr>`}).join('');
+    return `<h3>${title}</h3><table ${T}><tr><th>الاسم</th><th>وزنات</th><th>الكمية (كجم)</th>${m.money?`<th>قيمة اليوم</th><th>${payLbl} اليوم</th><th>الرصيد الحالي</th>`:''}</tr>${body}<tr class="tot"><td>الإجمالي</td><td>${fmt(tn)}</td><td>${kg(tk)}</td>${m.money?`<td>${fmt(ta,2)}</td><td>${fmt(tpd,2)}</td><td></td>`:''}</tr></table>`;
+  };
+  const mrows=Object.entries(m.mats).sort((a,b)=>a[0].localeCompare(b[0],'ar'));
+  const tin=m.cin.reduce((q,r)=>q+(r.payable||0),0),tout=m.cout.reduce((q,r)=>q+(r.payable||0),0);
+  const mt=mrows.length?`<h3>الكميات حسب الصنف</h3><table ${T}><tr><th>الصنف</th><th>وارد (وزنات)</th><th>وارد (كجم)</th><th>صادر (وزنات)</th><th>صادر (كجم)</th></tr>${mrows.map(([n,o])=>`<tr><td>${esc(n)}</td><td>${fmt(o.in.n)}</td><td>${kg(o.in.kg)}</td><td>${fmt(o.out.n)}</td><td>${kg(o.out.kg)}</td></tr>`).join('')}<tr class="tot"><td>الإجمالي</td><td>${fmt(m.cin.length)}</td><td>${kg(tin)}</td><td>${fmt(m.cout.length)}</td><td>${kg(tout)}</td></tr></table>`:'<p class="mute">مفيش وزنات مكتملة في اليوم ده</p>';
+  const cash=m.money?`<h3>الخزنة (اليوم)</h3><table ${T}><tr><th>البند</th><th>العدد</th><th>المبلغ (ج.م)</th></tr><tr><td>المدفوع للموردين</td><td>${fmt(m.paidOut.length)}</td><td>${fmt(m.sum(m.paidOut),2)}</td></tr><tr><td>المحصَّل من العملاء</td><td>${fmt(m.collected.length)}</td><td>${fmt(m.sum(m.collected),2)}</td></tr><tr><td>مصروفات</td><td>${fmt(m.exOut.length)}</td><td>${fmt(m.sum(m.exOut),2)}</td></tr>${m.exIn.length?`<tr><td>إيرادات أخرى</td><td>${fmt(m.exIn.length)}</td><td>${fmt(m.sum(m.exIn),2)}</td></tr>`:''}</table>`:'';
+  const stat=`<div class="stl" style="grid-template-columns:repeat(4,1fr)"><div><small>وزنات واردة</small><br><b>${fmt(m.cin.length)}</b></div><div><small>وزنات صادرة</small><br><b>${fmt(m.cout.length)}</b></div><div><small>وارد (كجم)</small><br><b>${kg(tin)}</b></div><div><small>صادر (كجم)</small><br><b>${kg(tout)}</b></div></div>`;
+  const op=m.open.length?`<div class="banner" style="margin:8px 0"><span>فيه ${fmt(m.open.length)} تذكرة مفتوحة لسه ماتممتش</span></div>`:'';
+  return stat+op+mt+ps(m.pin,m.paidOut,'الموردين (الوارد)','المدفوع')+ps(m.pout,m.collected,'العملاء (الصادر)','المحصَّل')+cash;
+}
+function vDayClose(){
+  const m=dcModel();
+  return `<div class="card"><div class="row"><input type="date" value="${m.day}" onchange="S.dcd=this.value;render()"><button class="btn" onclick="printDayClose()">طباعة (حجم الفاتورة)</button></div><div class="acts"><button class="btn2" onclick="printDayCloseA4()">طباعة تفصيلية A4</button></div>${m.money?'':'<p class="mute" style="font-size:12px;margin:8px 0 0">المبالغ والخزنة بتظهر للمدير بس.</p>'}</div><div class="card" style="overflow:auto">${dcHtml(m)}</div>`;
+}
+function printDayClose(){
+  const day=S.dcd||dayKey(new Date()),hl=locsOn()?(can.all()?vLoc():curLocId()):'',lc=locsOn()?(hl?locName(hl):'كل المواقع'):'';
+  const done=S.w.filter(r=>inLoc(r,hl)&&r.status==='done'),m={};let ni=0,nx=0;
+  done.forEach(r=>{const k=r.grade_name||'بدون درجة',g=m[k]=m[k]||{o:0,i:0,x:0},q=r.payable||0,d=dayKey(r.created_at);
+    if(d<day)g.o+=r.kind==='in'?q:-q;else if(d===day){if(r.kind==='in'){g.i+=q;ni++}else{g.x+=q;nx++}}});
+  const rows=Object.entries(m).map(([k,g])=>({k,...g,b:g.o+g.i-g.x})).filter(x=>x.o||x.i||x.x||x.b).sort((a,b)=>gradeOrder(a.k)-gradeOrder(b.k)||a.k.localeCompare(b.k,'ar'));
+  if(!rows.length)return toast('⚠️ مفيش بيانات للتقفيل',1);
+  const T=rows.reduce((a,x)=>({o:a.o+x.o,i:a.i+x.i,x:a.x+x.x,b:a.b+x.b}),{o:0,i:0,x:0,b:0});
+  const ln=(l,v,b)=>`<div style="display:flex;justify-content:space-between;gap:6px;font-size:14px;line-height:1.5${b?';font-weight:800':''}"><span>${l}</span><span>${fmt(v,1)} كجم</span></div>`;
+  const blk=(t,x,big)=>`<div style="border-top:${big?'2px solid #000':'1px dashed #000'};padding:5px 0;${big?'margin-top:4px':''}"><div style="font-weight:800;font-size:${big?16:15}px">${esc(t)}</div>${ln('رصيد سابق',x.o)}${ln('وارد اليوم',x.i)}${ln('منصرف اليوم',x.x)}${ln('الرصيد الحالي',x.b,1)}</div>`;
+  const html=`<div class="copy"><i class="nologo"></i><h2 style="text-align:center;margin:0 0 4px">تقفيل يوم</h2><div style="text-align:center;font-size:13px;line-height:1.5">${esc(S.set.company)}<br>${day}${lc?' • '+esc(lc):''}</div>
+  <div style="border-top:2px solid #000;margin-top:6px;padding:5px 0"><div style="font-weight:800;font-size:15px">إجمالي اليوم</div>${ln('وزنات واردة ('+fmt(ni)+')',T.i)}${ln('وزنات صادرة ('+fmt(nx)+')',T.x)}</div>
+  ${rows.map(x=>blk(x.k,x)).join('')}${blk('الإجمالي (كل الدرجات)',T,1)}
+  <div style="border-top:1px dashed #000;margin-top:8px;padding-top:4px;font-size:12px;text-align:center">طُبع ${dt(new Date())} • ${esc(S.user.name)}</div>
+  <div style="display:flex;justify-content:space-around;margin-top:16px;font-size:13px"><span>القباني<br><br>........</span><span>المدير<br><br>........</span></div></div>`;
+  doPrint(html,paperOf());
+}
+function printDayCloseA4(){
+  const m=dcModel(),lc=locsOn()?(m.hl?locName(m.hl):'كل المواقع'):'';
+  const head=`<h2>${esc(S.set.company)} — تقفيل يوم ${m.day}</h2><div class="ctr">${lc?'الموقع: '+esc(lc)+' • ':''}طُبع ${dt(new Date())} • بواسطة ${esc(S.user.name)}</div>`;
+  const sig=`<div class="ctr" style="margin-top:26px;display:flex;justify-content:space-around;gap:8px"><span>القباني<br><br>................</span><span>أمين العهدة<br><br>................</span><span>المدير<br><br>................</span></div>`;
+  doPrint(`<div class="copy">${head}${dcHtml(m)}${sig}</div>`,'A4');
 }
 function vQtyPage(){
   const hl=locsOn()?(can.all()?vLoc():curLocId()):'',done=S.w.filter(r=>inLoc(r,hl)&&r.status==='done'),t=dayKey(new Date());
