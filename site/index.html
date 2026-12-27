@@ -221,7 +221,7 @@ tr[onclick]{cursor:pointer}tr[onclick]:hover td{background:var(--soft)}
 <div id="toast"></div>
 <div id="ticket"></div>
 
-<script>window.MZ_V=128;
+<script>window.MZ_V=129;
 'use strict';
 /* ====== إعداد القاعدة الأونلاين (اختياري): ضع بيانات Supabase هنا أو من شاشة الإعداد ====== */
 const CLOUD=(window.MZ_CONFIG&&window.MZ_CONFIG.key)?window.MZ_CONFIG:{url:'https://jjzksszpkqfdbuuymszy.supabase.co',key:'sb_publishable_ZlaiRsvqPciZHOc0B2a-vw__OEEkSZn'};
@@ -1438,7 +1438,7 @@ async function setNoMoney(v){const r={...S.set,id:'main',no_money:!!v};try{await
 function receiptHtml(d,title,blankMode,imgs){
   const V=x=>x===''||x==null?(blankMode?'<span class="blank"></span>':'—'):x;
   const row=(k,v,c)=>`<tr${c?' class="'+c+'"':''}><td>${k}</td><td>${V(v)}</td></tr>`;
-  return `<div class="copy">${d.nologo?'<i class="nologo"></i>':''}${(title==='نسخة العميل'&&d.loc)?'':`<h2>${esc(S.set.company)}</h2>`}${d.loc?`<div class="ctr" style="font-size:1.25em;font-weight:700;border:2px solid #000;padding:3px;margin:4px 0">${esc(d.loc)}</div>`:''}<div class="ctr">فاتورة وزن${title?' — '+title:''}${d.sub?' — '+d.sub:''}</div>${barcodeBlock(d.no)}<table>`+
+  return `<div class="copy">${d.nologo?'<i class="nologo"></i>':''}${((title==='نسخة العميل'||d.nologo)&&d.loc)?'':`<h2>${esc(S.set.company)}</h2>`}${d.loc?`<div class="ctr" style="font-size:1.25em;font-weight:700;border:2px solid #000;padding:3px;margin:4px 0">${esc(d.loc)}</div>`:''}<div class="ctr">فاتورة وزن${title?' — '+title:''}${d.sub?' — '+d.sub:''}</div>${barcodeBlock(d.no)}<table>`+
     row('رقم الفاتورة',esc(d.no))+row('التاريخ',esc(String(d.date||'').replace(/،\s*/,'  •  ')))+row('العملية',esc(d.kind))+row('الشاحنة',esc(d.plate))+row(d.dlabel||'السائق',esc(d.driver))+(d.party2!=null?row(d.plabel2||'المورد',esc(d.party2)):'')+(d.drv!=null?row('اسم السائق',esc(d.drv)):'')+row(d.plabel||'العميل/المورد',esc(d.party))+row('الصنف',esc(d.material))+
     row('الوزن القائم',d.gross)+row('الوزن الفارغ',d.tare)+row('الصافي',d.net)+(blankMode||/[1-9١-٩]/.test(String(d.emp||''))?row('الفوارغ',d.emp):'')+(blankMode||d.grade?row('درجة النظافة',d.grade):'')+row('الصافي النهائي',d.payable,'tot')+row('التحويل (أردب = '+ARDEB+' كجم)',d.conv,'tot')+((d.noPrice||NM())?'':row('السعر',d.price))+((d.aging&&title==='نسخة المورد'&&!NM())?row('التعتيق',d.aging):'')+((NM()||d.noPrice)?'':(d.ded||[]).map(x=>row(esc(x[0]),x[1])).join(''))+(NM()?'':row('الإجمالي',d.total,'tot'))+(d.kind==='صادر'?row('اسم المستلم',esc(d.recv)):'')+(title==='نسخة العميل'?'':row('الموظف',esc(d.user)))+(d.userphone?row('موبايل الموظف',esc(d.userphone)):'')+row('ملاحظات',esc(d.note))+
     `</table>${imgs||''}${(title==='نسخة العميل'||d.sigs)?'<div class="ctr" style="margin-top:14px;display:flex;justify-content:space-around;gap:6px">'+(()=>{const L=locs().find(x=>x.name===d.loc)||{};return [...(L.sig_c_on!==false?[['أمين العهدة',L.sig_c]]:[]),...(L.sig_w_on!==false?[['قباني الشركة',L.sig_w]]:[]),...(L.sig_a_on?[['قباني الجمعية',L.sig_a]]:[]),...(L.sig_m_on!==false?[['مدير الموقع',L.sig_m]]:[])].map(([t,n])=>'<span>'+t+'<br><br>'+(n?esc(n):'......')+'</span>').join('')})()+'</div>':''}${title==='نسخة المستلم'?'<div class="ctr" style="margin-top:14px;display:flex;justify-content:space-around"><span>توقيع المستلم<br><br>............</span><span>توقيع الميزان<br><br>............</span></div>':''}<div class="ctr" style="margin-top:6px">شكرًا لتعاملكم</div></div>`;
