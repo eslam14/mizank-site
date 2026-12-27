@@ -221,7 +221,7 @@ tr[onclick]{cursor:pointer}tr[onclick]:hover td{background:var(--soft)}
 <div id="toast"></div>
 <div id="ticket"></div>
 
-<script>window.MZ_V=127;
+<script>window.MZ_V=128;
 'use strict';
 /* ====== إعداد القاعدة الأونلاين (اختياري): ضع بيانات Supabase هنا أو من شاشة الإعداد ====== */
 const CLOUD=(window.MZ_CONFIG&&window.MZ_CONFIG.key)?window.MZ_CONFIG:{url:'https://jjzksszpkqfdbuuymszy.supabase.co',key:'sb_publishable_ZlaiRsvqPciZHOc0B2a-vw__OEEkSZn'};
@@ -1407,7 +1407,7 @@ async function btTest(){
 }
 const paperOf=()=>{const v=localStorage.getItem('mz_paper')||'80';return v==='A4h'?'A4':v};
 function doPrint(html,size){
-  html=String(html).split('<div class="copy">').map((x,i)=>i?'<div class="copy">'+(x.slice(0,700).includes('— نسخة العميل')?'':'<img class="plogo" alt="" src="'+PLOGO+'">')+x:x).join('');
+  html=String(html).split('<div class="copy">').map((x,i)=>i?'<div class="copy">'+(x.slice(0,700).includes('— نسخة العميل')||x.slice(0,60).includes('class="nologo"')?'':'<img class="plogo" alt="" src="'+PLOGO+'">')+x:x).join('');
   if(btOn()&&(!/^A4/.test(size)||BTC.get().a4!==false))return btPrintHtml(html);
   const t=$('ticket');t.className=size==='A4L'?'pA4':'p'+size;
   $('pg').textContent='@page{size:'+(size==='A4L'?'A4 landscape':/^A4/.test(size)?'A4':size+'mm auto')+';margin:'+(size==='A4h'?'5mm':size==='A4L'?'8mm':size==='A4'?'12mm':'0')+'}';
@@ -1438,10 +1438,10 @@ async function setNoMoney(v){const r={...S.set,id:'main',no_money:!!v};try{await
 function receiptHtml(d,title,blankMode,imgs){
   const V=x=>x===''||x==null?(blankMode?'<span class="blank"></span>':'—'):x;
   const row=(k,v,c)=>`<tr${c?' class="'+c+'"':''}><td>${k}</td><td>${V(v)}</td></tr>`;
-  return `<div class="copy">${(title==='نسخة العميل'&&d.loc)?'':`<h2>${esc(S.set.company)}</h2>`}${d.loc?`<div class="ctr" style="font-size:1.25em;font-weight:700;border:2px solid #000;padding:3px;margin:4px 0">${esc(d.loc)}</div>`:''}<div class="ctr">فاتورة وزن — ${title}${d.sub?' — '+d.sub:''}</div>${barcodeBlock(d.no)}<table>`+
+  return `<div class="copy">${d.nologo?'<i class="nologo"></i>':''}${(title==='نسخة العميل'&&d.loc)?'':`<h2>${esc(S.set.company)}</h2>`}${d.loc?`<div class="ctr" style="font-size:1.25em;font-weight:700;border:2px solid #000;padding:3px;margin:4px 0">${esc(d.loc)}</div>`:''}<div class="ctr">فاتورة وزن${title?' — '+title:''}${d.sub?' — '+d.sub:''}</div>${barcodeBlock(d.no)}<table>`+
     row('رقم الفاتورة',esc(d.no))+row('التاريخ',esc(String(d.date||'').replace(/،\s*/,'  •  ')))+row('العملية',esc(d.kind))+row('الشاحنة',esc(d.plate))+row(d.dlabel||'السائق',esc(d.driver))+(d.party2!=null?row(d.plabel2||'المورد',esc(d.party2)):'')+(d.drv!=null?row('اسم السائق',esc(d.drv)):'')+row(d.plabel||'العميل/المورد',esc(d.party))+row('الصنف',esc(d.material))+
     row('الوزن القائم',d.gross)+row('الوزن الفارغ',d.tare)+row('الصافي',d.net)+(blankMode||/[1-9١-٩]/.test(String(d.emp||''))?row('الفوارغ',d.emp):'')+(blankMode||d.grade?row('درجة النظافة',d.grade):'')+row('الصافي النهائي',d.payable,'tot')+row('التحويل (أردب = '+ARDEB+' كجم)',d.conv,'tot')+((d.noPrice||NM())?'':row('السعر',d.price))+((d.aging&&title==='نسخة المورد'&&!NM())?row('التعتيق',d.aging):'')+((NM()||d.noPrice)?'':(d.ded||[]).map(x=>row(esc(x[0]),x[1])).join(''))+(NM()?'':row('الإجمالي',d.total,'tot'))+(d.kind==='صادر'?row('اسم المستلم',esc(d.recv)):'')+(title==='نسخة العميل'?'':row('الموظف',esc(d.user)))+(d.userphone?row('موبايل الموظف',esc(d.userphone)):'')+row('ملاحظات',esc(d.note))+
-    `</table>${imgs||''}${title==='نسخة العميل'?'<div class="ctr" style="margin-top:14px;display:flex;justify-content:space-around;gap:6px">'+(()=>{const L=locs().find(x=>x.name===d.loc)||{};return [...(L.sig_c_on!==false?[['أمين العهدة',L.sig_c]]:[]),...(L.sig_w_on!==false?[['قباني الشركة',L.sig_w]]:[]),...(L.sig_a_on?[['قباني الجمعية',L.sig_a]]:[]),...(L.sig_m_on!==false?[['مدير الموقع',L.sig_m]]:[])].map(([t,n])=>'<span>'+t+'<br><br>'+(n?esc(n):'......')+'</span>').join('')})()+'</div>':''}${title==='نسخة المستلم'?'<div class="ctr" style="margin-top:14px;display:flex;justify-content:space-around"><span>توقيع المستلم<br><br>............</span><span>توقيع الميزان<br><br>............</span></div>':''}<div class="ctr" style="margin-top:6px">شكرًا لتعاملكم</div></div>`;
+    `</table>${imgs||''}${(title==='نسخة العميل'||d.sigs)?'<div class="ctr" style="margin-top:14px;display:flex;justify-content:space-around;gap:6px">'+(()=>{const L=locs().find(x=>x.name===d.loc)||{};return [...(L.sig_c_on!==false?[['أمين العهدة',L.sig_c]]:[]),...(L.sig_w_on!==false?[['قباني الشركة',L.sig_w]]:[]),...(L.sig_a_on?[['قباني الجمعية',L.sig_a]]:[]),...(L.sig_m_on!==false?[['مدير الموقع',L.sig_m]]:[])].map(([t,n])=>'<span>'+t+'<br><br>'+(n?esc(n):'......')+'</span>').join('')})()+'</div>':''}${title==='نسخة المستلم'?'<div class="ctr" style="margin-top:14px;display:flex;justify-content:space-around"><span>توقيع المستلم<br><br>............</span><span>توقيع الميزان<br><br>............</span></div>':''}<div class="ctr" style="margin-top:6px">شكرًا لتعاملكم</div></div>`;
 }
 const pcode=(r,w)=>{const p=(w==='supp'?r.kind==='in':r.kind==='out')&&r.party_id&&S.parties.find(x=>x.id===r.party_id);return p&&p.code?' — كود '+p.code:''};
 function recData(r,w){
@@ -1484,6 +1484,9 @@ function openPrint(id){
   const sz=localStorage.getItem('mz_paper')||'80',ck='style="width:auto"',lb='style="display:flex;gap:8px;align-items:center;color:var(--text);font-size:15px"';
   modal(`<h2>طباعة فاتورة</h2>
   <label>حجم الورق</label><select id="pp-size">${[['80','كاشير 80 مم'],['58','كاشير 58 مم'],['A4','A4'],['A4h','A4 على ٢ (نسختين في الورقة)']].map(([v,t])=>`<option value="${v}" ${v===sz?'selected':''}>${t}</option>`).join('')}</select>
+  <label ${lb}><input type="checkbox" id="pp-uni" ${pf0.uni!==false?'checked':''} ${ck} onchange="$('pp-old').hidden=this.checked"> طباعة موحدة: نفس الفاتورة بدون مسمى (التاجر في خانة السائق، والمورد والعميل من الموقع)</label>
+  <label>عدد النسخ</label><select id="pp-n">${[1,2,3,4,5].map(n=>`<option ${n===(+pf0.n||3)?'selected':''}>${n}</option>`).join('')}</select>
+  <div id="pp-old" ${pf0.uni!==false?'hidden':''}>
   <label ${lb}><input type="checkbox" id="pp-c1" ${pf0.c1!==false?'checked':''} ${ck}> نسخة المورد — للمورد</label>
   <label ${lb}><input type="checkbox" id="pp-c4" ${pf0.c4!==false?'checked':''} ${ck}> نسخة المورد — حفظ</label>
   <label ${lb}><input type="checkbox" id="pp-ph" ${ck}> طباعة صور الشاحنة في نسخة المورد</label>
@@ -1493,12 +1496,19 @@ function openPrint(id){
   <div id="pp-man" hidden><p class="mute" style="font-size:12px">نسخة العميل بتتعبّى بكل بيانات الفاتورة. عدّل أي بيان، أو فضّي خانة عشان تتطبع خط فاضي تكتب عليه بالقلم.</p>
   ${MAN.map(([k,t])=>`<label>${t}</label><input id="pm-${k}" value="${esc(pre[k])}">`).join('')}
   <div class="acts"><button class="btn2" onclick="clearMan()">تفريغ الحقول</button></div></div>
+  </div>
   <div class="acts"><button class="btn" onclick="printNow('${id}')">طباعة</button><button class="btn2" onclick="closeModal()">إلغاء</button></div>`);
+}
+function uniHtml(r,imgs){
+  const m=manPre(r);Object.keys(m).forEach(k=>m[k]=String(m[k]??'').trim());
+  const L=r.location_name||locName(r.location_id)||'';
+  return receiptHtml({loc:L,no:m.no,date:m.date,kind:m.kind,plate:m.plate,dlabel:'اسم السائق',driver:supplierName(r)||r.driver||'',party2:L,plabel2:'المورد',party:m.party,plabel:'العميل',material:m.material,gross:unit(m.gross,'كجم'),tare:unit(m.tare,'كجم'),net:unit(m.net,'كجم'),emp:unit(m.emp,'كجم'),grade:esc(m.grade),payable:unit(m.payable,'كجم'),conv:esc(m.conv),price:esc(m.price),noPrice:true,aging:'',total:unit(m.total,'ج.م'),user:m.user,note:m.note,recv:m.receiver,sigs:true,nologo:true},'',false,imgs||'');
 }
 async function printAuto(id){
   const r=S.w.find(x=>x.id===id);if(!r)return;
   let pf={c1:true,c4:true,c2:true,ph:false};try{pf={...pf,...JSON.parse(localStorage.getItem('mz_pp')||'{}')}}catch(e){}
   const size=localStorage.getItem('mz_paper')||'80';let html='';
+  if(pf.uni!==false){let imgs='';if(pf.ph)imgs='<div class="ctr">'+(await Promise.all((r.photos||[]).map(async q=>'<img src="'+await DB.src(q.ref)+'">'))).join('')+'</div>';const n=Math.max(1,Math.min(5,+pf.n||3));for(let i=0;i<n;i++)html+=uniHtml(r,i?'':imgs);return doPrint(html,size)}
   if(pf.c1){let imgs='';if(pf.ph)imgs='<div class="ctr">'+(await Promise.all((r.photos||[]).map(async q=>'<img src="'+await DB.src(q.ref)+'">'))).join('')+'</div>';html+=receiptHtml({...recData(r,'supp'),noPrice:true,sub:'للمورد'},'نسخة المورد',false,imgs);if(pf.c4!==false)html+=receiptHtml({...recData(r,'supp'),noPrice:true,sub:'حفظ'},'نسخة المورد',false,imgs)}
   if(pf.c2&&custCopyOn(r)){const m=manPre(r);Object.keys(m).forEach(k=>m[k]=String(m[k]??'').trim());html+=receiptHtml({loc:r.location_name||locName(r.location_id)||'',no:m.no,date:m.date,kind:m.kind,plate:m.plate,driver:m.driver,drv:m.drv,party:m.party,plabel:'العميل',dlabel:'المورد',material:m.material,gross:unit(m.gross,'كجم'),tare:unit(m.tare,'كجم'),net:unit(m.net,'كجم'),emp:unit(m.emp,'كجم'),grade:esc(m.grade),payable:unit(m.payable,'كجم'),conv:esc(m.conv),price:esc(m.price),noPrice:true,aging:esc(m.aging||''),total:unit(m.total,'ج.م'),user:m.user,note:m.note,recv:m.receiver},'نسخة العميل',true,'')}
   if(r.kind==='out'&&pf.c3!==false)html+=receiptHtml(recData(r),'نسخة المستلم',false,'');
@@ -1507,9 +1517,16 @@ async function printAuto(id){
 function clearMan(){MAN.forEach(([k])=>{if(!['no','date','user','driver'].concat(locParty()?['party']:[]).includes(k))$('pm-'+k).value=''})}
 async function printNow(id){
   const r=S.w.find(x=>x.id===id);if(!r)return;
+  if($('pp-uni').checked){
+    const size=$('pp-size').value,n=+$('pp-n').value||3;let pf={};try{pf=JSON.parse(localStorage.getItem('mz_pp')||'{}')}catch(e){}
+    localStorage.setItem('mz_paper',size);try{localStorage.setItem('mz_pp',JSON.stringify({...pf,uni:true,n,ph:$('pp-ph').checked}))}catch(e){}
+    let imgs='';if($('pp-ph').checked)imgs='<div class="ctr">'+(await Promise.all((r.photos||[]).map(async p=>'<img src="'+await DB.src(p.ref)+'">'))).join('')+'</div>';
+    let html='';for(let i=0;i<n;i++)html+=uniHtml(r,i?'':imgs);closeModal();return doPrint(html,size)
+  }
+  try{const pf=JSON.parse(localStorage.getItem('mz_pp')||'{}');pf.uni=false;localStorage.setItem('mz_pp',JSON.stringify(pf))}catch(e){}
   const size=$('pp-size').value,c1=$('pp-c1').checked,c4=$('pp-c4').checked,c2=$('pp-c2').checked;
   const c3=!!($('pp-c3')&&$('pp-c3').checked);if(!c1&&!c4&&!c2&&!c3)return toast('⚠️ اختر نسخة واحدة على الأقل',1);
-  localStorage.setItem('mz_paper',size);try{localStorage.setItem('mz_pp',JSON.stringify({c1:c1,c4:c4,c2:custCopyOn(r)?c2:(()=>{try{return JSON.parse(localStorage.getItem('mz_pp')||'{}').c2!==false}catch(e){return true}})(),c3:c3,ph:$('pp-ph').checked}))}catch(e){}let html='';
+  localStorage.setItem('mz_paper',size);try{localStorage.setItem('mz_pp',JSON.stringify({uni:false,c1:c1,c4:c4,c2:custCopyOn(r)?c2:(()=>{try{return JSON.parse(localStorage.getItem('mz_pp')||'{}').c2!==false}catch(e){return true}})(),c3:c3,ph:$('pp-ph').checked}))}catch(e){}let html='';
   if(c1||c4){
     let imgs='';
     if($('pp-ph').checked)imgs='<div class="ctr">'+(await Promise.all((r.photos||[]).map(async p=>'<img src="'+await DB.src(p.ref)+'">'))).join('')+'</div>';
