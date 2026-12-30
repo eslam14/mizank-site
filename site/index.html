@@ -221,7 +221,7 @@ tr[onclick]{cursor:pointer}tr[onclick]:hover td{background:var(--soft)}
 <div id="toast"></div>
 <div id="ticket"></div>
 
-<script>window.MZ_V=143;
+<script>window.MZ_V=144;
 'use strict';
 /* ====== إعداد القاعدة الأونلاين (اختياري): ضع بيانات Supabase هنا أو من شاشة الإعداد ====== */
 const CLOUD=(window.MZ_CONFIG&&window.MZ_CONFIG.key)?window.MZ_CONFIG:{url:'https://jjzksszpkqfdbuuymszy.supabase.co',key:'sb_publishable_ZlaiRsvqPciZHOc0B2a-vw__OEEkSZn'};
@@ -713,7 +713,7 @@ function printHomeQty(f,t){
     const lr=Object.entries(LM).map(([id,o])=>({n:id?locName(id):'بدون موقع',o,sum:gs.reduce((q,g)=>q+(o[g]||0),0)})).filter(x=>x.sum||gs.some(g=>x.o[g])).sort((a,b)=>a.n.localeCompare(b.n,'ar'));
     if(lr.length){
       const tg=gs.map(g=>lr.reduce((q,x)=>q+(x.o[g]||0),0)),tt=tg.reduce((q,v)=>q+v,0);
-      locTb=`<table style="width:100%;margin-top:14px;font-size:12px"><tr><th colspan="${nc+2}">رصيد كل موقع بدرجاته (آخر الفترة)</th></tr><tr><th>الموقع</th>${gs.map(g=>`<th>${esc(g)}</th>`).join('')}<th>الإجمالي</th></tr>${lr.map(x=>`<tr><td>${esc(x.n)}</td>${gs.map(g=>`<td>${n0(x.o[g]||0)}</td>`).join('')}<td><b>${fmt(x.sum)}</b></td></tr>`).join('')}${lr.length>1?`<tr style="font-weight:800;background:#eee"><td>الإجمالي</td>${tg.map(v=>`<td>${fmt(v)}</td>`).join('')}<td>${fmt(tt)}</td></tr>`:''}</table>`;
+      locTb=`<div style="page-break-before:always;break-before:page"><h2>${esc(S.set.company)} — رصيد المواقع</h2><div class="ctr">حتى ${t.replace(/-/g,'/')} • طُبع ${dt(new Date())} • بواسطة ${esc(S.user.name)}</div></div><table style="width:100%;margin-top:14px;font-size:13px"><tr><th colspan="${nc+2}">رصيد كل موقع بدرجاته (آخر الفترة)</th></tr><tr><th>الموقع</th>${gs.map(g=>`<th>${esc(g)}</th>`).join('')}<th>الإجمالي</th></tr>${lr.map(x=>`<tr><td>${esc(x.n)}</td>${gs.map(g=>`<td>${n0(x.o[g]||0)}</td>`).join('')}<td><b>${fmt(x.sum)}</b></td></tr>`).join('')}${lr.length>1?`<tr style="font-weight:800;background:#eee"><td>الإجمالي</td>${tg.map(v=>`<td>${fmt(v)}</td>`).join('')}<td>${fmt(tt)}</td></tr>`:''}</table>`;
     }
   }
   doPrint(`<div class="copy"><h2>${esc(S.set.company)} — بيان يومي${hl?' — '+esc(locName(hl)):''}</h2><div class="ctr">الفترة: ${f===t?f:f+' إلى '+t} • طُبع ${dt(new Date())} • بواسطة ${esc(S.user.name)}</div><table style="width:100%">${head}${opRow}${body}${foot}</table>${locTb}</div>`,'A4');
