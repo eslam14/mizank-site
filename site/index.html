@@ -221,7 +221,7 @@ tr[onclick]{cursor:pointer}tr[onclick]:hover td{background:var(--soft)}
 <div id="toast"></div>
 <div id="ticket"></div>
 
-<script>window.MZ_V=144;
+<script>window.MZ_V=145;
 'use strict';
 /* ====== إعداد القاعدة الأونلاين (اختياري): ضع بيانات Supabase هنا أو من شاشة الإعداد ====== */
 const CLOUD=(window.MZ_CONFIG&&window.MZ_CONFIG.key)?window.MZ_CONFIG:{url:'https://jjzksszpkqfdbuuymszy.supabase.co',key:'sb_publishable_ZlaiRsvqPciZHOc0B2a-vw__OEEkSZn'};
@@ -683,9 +683,10 @@ function homeQty(done,from,to,print){
 }
 function qtyRangeForm(){
   const t=dayKey(new Date());
-  modal(`<h2>البيان اليومي بين فترتين</h2><label>من تاريخ</label><input id="qr-f" type="date" value="${t}"><label>إلى تاريخ</label><input id="qr-t" type="date" value="${t}"><p class="mute" style="font-size:12px">جدول يومي: وارد كل درجة، المنصرف، جهة الصرف، والإجمالي التراكمي.</p><div class="acts"><button class="btn" onclick="printHomeQty($('qr-f').value,$('qr-t').value)">طباعة</button><button class="btn2" onclick="closeModal()">إلغاء</button></div>`);
+  modal(`<h2>البيان اليومي بين فترتين</h2><label>من تاريخ</label><input id="qr-f" type="date" value="${t}"><label>إلى تاريخ</label><input id="qr-t" type="date" value="${t}">${locsOn()?`<label>اطبع إيه؟</label><select id="qr-m"><option value="both">البيان اليومي + رصيد المواقع (صفحة لوحدها)</option><option value="daily">البيان اليومي فقط</option><option value="locs">رصيد المواقع فقط</option></select>`:''}<p class="mute" style="font-size:12px">جدول يومي: وارد كل درجة، المنصرف، جهة الصرف، والإجمالي التراكمي.</p><div class="acts"><button class="btn" onclick="printHomeQty($('qr-f').value,$('qr-t').value,($('qr-m')||{}).value)">طباعة</button><button class="btn2" onclick="closeModal()">إلغاء</button></div>`);
 }
-function printHomeQty(f,t){
+function printHomeQty(f,t,mode){
+  mode=mode||'both';if(!locsOn())mode='daily';
   const td=dayKey(new Date());f=f||td;t=t||f;if(t<f)return toast('⚠️ تاريخ النهاية قبل البداية',1);
   const hl=locsOn()?(can.all()?vLoc():curLocId()):'',done=S.w.filter(r=>r.status==='done'&&inLoc(r,hl));
   if(!done.length)return toast('⚠️ مفيش كميات',1);
@@ -707,16 +708,18 @@ function printHomeQty(f,t){
   const foot=`<tr style="font-weight:800;background:#eee"><td colspan="2">إجمالي وارد الفترة</td>${gs.map(g=>`<td>${n0(G[g])}</td>`).join('')}<td>${n0(T.in)}</td><td>${n0(T.out)}</td><td></td></tr><tr style="font-weight:800;background:#dcdcdc"><td colspan="2">رصيد الشونة آخر الفترة</td>${gs.map(g=>`<td>${fmt(OP[g]+G[g]-O[g])}</td>`).join('')}<td>${fmt(bal)}</td><td></td><td>${fmt(bal)}</td></tr>`;
   /* جدول صغير: رصيد كل موقع بدرجاته آخر الفترة */
   let locTb='';
-  if(locsOn()){
+  if(mode!=='daily'){
     const LM={};
     done.filter(r=>dayKey(r.created_at)<=t).forEach(r=>{const id=r.location_id||'',g=gk(r),o=LM[id]=LM[id]||{};o[g]=(o[g]||0)+(r.kind==='in'?1:-1)*(r.payable||0)});
     const lr=Object.entries(LM).map(([id,o])=>({n:id?locName(id):'بدون موقع',o,sum:gs.reduce((q,g)=>q+(o[g]||0),0)})).filter(x=>x.sum||gs.some(g=>x.o[g])).sort((a,b)=>a.n.localeCompare(b.n,'ar'));
     if(lr.length){
       const tg=gs.map(g=>lr.reduce((q,x)=>q+(x.o[g]||0),0)),tt=tg.reduce((q,v)=>q+v,0);
-      locTb=`<div style="page-break-before:always;break-before:page"><h2>${esc(S.set.company)} — رصيد المواقع</h2><div class="ctr">حتى ${t.replace(/-/g,'/')} • طُبع ${dt(new Date())} • بواسطة ${esc(S.user.name)}</div></div><table style="width:100%;margin-top:14px;font-size:13px"><tr><th colspan="${nc+2}">رصيد كل موقع بدرجاته (آخر الفترة)</th></tr><tr><th>الموقع</th>${gs.map(g=>`<th>${esc(g)}</th>`).join('')}<th>الإجمالي</th></tr>${lr.map(x=>`<tr><td>${esc(x.n)}</td>${gs.map(g=>`<td>${n0(x.o[g]||0)}</td>`).join('')}<td><b>${fmt(x.sum)}</b></td></tr>`).join('')}${lr.length>1?`<tr style="font-weight:800;background:#eee"><td>الإجمالي</td>${tg.map(v=>`<td>${fmt(v)}</td>`).join('')}<td>${fmt(tt)}</td></tr>`:''}</table>`;
+      locTb=`<div style="${mode==='both'?'page-break-before:always;break-before:page':''}"><h2>${esc(S.set.company)} — رصيد المواقع</h2><div class="ctr">حتى ${t.replace(/-/g,'/')} • طُبع ${dt(new Date())} • بواسطة ${esc(S.user.name)}</div></div><table style="width:100%;margin-top:14px;font-size:13px"><tr><th colspan="${nc+2}">رصيد كل موقع بدرجاته (آخر الفترة)</th></tr><tr><th>الموقع</th>${gs.map(g=>`<th>${esc(g)}</th>`).join('')}<th>الإجمالي</th></tr>${lr.map(x=>`<tr><td>${esc(x.n)}</td>${gs.map(g=>`<td>${n0(x.o[g]||0)}</td>`).join('')}<td><b>${fmt(x.sum)}</b></td></tr>`).join('')}${lr.length>1?`<tr style="font-weight:800;background:#eee"><td>الإجمالي</td>${tg.map(v=>`<td>${fmt(v)}</td>`).join('')}<td>${fmt(tt)}</td></tr>`:''}</table>`;
     }
   }
-  doPrint(`<div class="copy"><h2>${esc(S.set.company)} — بيان يومي${hl?' — '+esc(locName(hl)):''}</h2><div class="ctr">الفترة: ${f===t?f:f+' إلى '+t} • طُبع ${dt(new Date())} • بواسطة ${esc(S.user.name)}</div><table style="width:100%">${head}${opRow}${body}${foot}</table>${locTb}</div>`,'A4');
+  if(mode==='locs'&&!locTb)return toast('⚠️ مفيش أرصدة مواقع',1);
+  const dailyHtml=`<h2>${esc(S.set.company)} — بيان يومي${hl?' — '+esc(locName(hl)):''}</h2><div class="ctr">الفترة: ${f===t?f:f+' إلى '+t} • طُبع ${dt(new Date())} • بواسطة ${esc(S.user.name)}</div><table style="width:100%">${head}${opRow}${body}${foot}</table>`;
+  doPrint(`<div class="copy">${mode==='locs'?'':dailyHtml}${mode==='daily'?'':locTb}</div>`,'A4');
 }
 function homeOpenHtml(open){
   S._hopen=open;const q=plateKey(S.hq||''),qt=pnorm(S.hq||'');
