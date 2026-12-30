@@ -221,7 +221,7 @@ tr[onclick]{cursor:pointer}tr[onclick]:hover td{background:var(--soft)}
 <div id="toast"></div>
 <div id="ticket"></div>
 
-<script>window.MZ_V=141;
+<script>window.MZ_V=142;
 'use strict';
 /* ====== إعداد القاعدة الأونلاين (اختياري): ضع بيانات Supabase هنا أو من شاشة الإعداد ====== */
 const CLOUD=(window.MZ_CONFIG&&window.MZ_CONFIG.key)?window.MZ_CONFIG:{url:'https://jjzksszpkqfdbuuymszy.supabase.co',key:'sb_publishable_ZlaiRsvqPciZHOc0B2a-vw__OEEkSZn'};
@@ -320,15 +320,34 @@ class MiniSB{
     return{data:j,error:null};
   }
 }
+/* ====== صور على سيرفرك (VPS) مع رجوع تلقائي لـ Supabase ====== */
+const PH_BASE=()=>(localStorage.getItem('mz_photo_base')||'https://aboessa.cc/photos').replace(/\/+$/,'');
+let vpsBad=0;
+async function vpsUp(blob,day){
+  if(localStorage.getItem('mz_photo_vps')==='0'||Date.now()<vpsBad)return null;
+  try{
+    const t=await Cloud.sb._tok();if(!t)return null;
+    const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),20000);
+    const r=await fetch(PH_BASE()+'/up?d='+encodeURIComponent(day),{method:'PUT',headers:{Authorization:'Bearer '+t,'Content-Type':'image/jpeg'},body:blob,signal:ctl.signal});
+    clearTimeout(tm);
+    if(!r.ok)throw new Error('vps '+r.status);
+    const j=await r.json();if(j&&j.ref)return j.ref;
+  }catch(e){vpsBad=Date.now()+300000}
+  return null;
+}
+async function vpsDel(refs){
+  try{const t=await Cloud.sb._tok();if(!t)return;
+    await fetch(PH_BASE()+'/del',{method:'POST',headers:{Authorization:'Bearer '+t,'Content-Type':'application/json'},body:JSON.stringify({refs})})}catch(e){}
+}
 const Cloud={
   sb:null,
   async init(cfg){this.sb=new MiniSB(cfg.url,cfg.key)},
   async all(t){let q=this.sb.from(t).select('*').order('created_at',{ascending:false});if(t==='weighings')q=q.limit(3000);if(t==='audit_log')q=q.limit(1000);const{data,error}=await q;if(error)throw error;return data||[]},
   async put(t,r){const q=this.sb.from(t).upsert(r);const{data,error}=(t==='audit_log'||t==='alerts')?await q:await q.select();if(error)throw error;return data&&data[0]},
   async del(t,id){const{error}=await this.sb.from(t).delete().eq('id',id);if(error)throw error},
-  async delPhotos(refs){const l=(refs||[]).filter(x=>x&&!String(x).startsWith('data:'));if(l.length)try{await this.sb.storage.from('weigh-photos').remove(l)}catch(e){}},
-  async photo(d){const blob=await(await fetch(d)).blob();const path=dayKey(new Date())+'/'+uid()+'.jpg';const{error}=await this.sb.storage.from('weigh-photos').upload(path,blob,{contentType:'image/jpeg'});if(error)throw error;return path},
-  async src(ref){if(String(ref).startsWith('data:'))return ref;if(sig[ref])return sig[ref];const{data,error}=await this.sb.storage.from('weigh-photos').createSignedUrl(ref,3600);if(error||!data)return'';return sig[ref]=data.signedUrl}
+  async delPhotos(refs){const all=(refs||[]).filter(x=>x&&!String(x).startsWith('data:')),v=all.filter(x=>String(x).startsWith('vps:')),l=all.filter(x=>!String(x).startsWith('vps:'));if(v.length)await vpsDel(v);if(l.length)try{await this.sb.storage.from('weigh-photos').remove(l)}catch(e){}},
+  async photo(d){const blob=await(await fetch(d)).blob();const v=await vpsUp(blob,dayKey(new Date()));if(v)return v;const path=dayKey(new Date())+'/'+uid()+'.jpg';const{error}=await this.sb.storage.from('weigh-photos').upload(path,blob,{contentType:'image/jpeg'});if(error)throw error;return path},
+  async src(ref){if(String(ref).startsWith('data:'))return ref;if(String(ref).startsWith('vps:'))return PH_BASE()+'/f/'+String(ref).slice(4);if(sig[ref])return sig[ref];const{data,error}=await this.sb.storage.from('weigh-photos').createSignedUrl(ref,3600);if(error||!data)return'';return sig[ref]=data.signedUrl}
 };
 
 /* ====== الدخول ====== */
