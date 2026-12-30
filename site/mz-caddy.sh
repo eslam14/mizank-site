@@ -8,6 +8,16 @@ DOMAIN=$(tr -d ' \r\n' < "$MZ/domain")
 [ -n "$DOMAIN" ] || { echo "No domain in $MZ/domain"; exit 1; }
 
 case "${1:-}" in
+check)
+  echo "== whoami: $(id -un) host: $(hostname)"
+  echo "== disk"; df -h / | tail -1
+  echo "== domain file: $(cat "$MZ/domain" 2>/dev/null || echo none)"
+  echo "== /opt/mizank"; ls -la "$MZ" 2>&1 | head -20
+  echo "== site version: $(cat "$MZ/site/version.json" 2>/dev/null || echo none)"
+  echo "== containers"; $D ps --format '{{.Names}} | {{.Image}} | {{.Ports}}' 2>&1 | head -20
+  echo "== volumes"; $D volume ls --format '{{.Name}}' 2>&1 | head -30
+  echo "== compose"; $D compose version 2>&1 | head -1
+  ;;
 prepare)
   [ -s "$MZ/site/index.html" ] || { echo "Missing $MZ/site/index.html"; exit 1; }
   echo "MIZANK_DOMAIN=$DOMAIN" | $S tee "$MZ/.env" >/dev/null
@@ -91,5 +101,5 @@ rollback)
   $D start "$OLD" >/dev/null
   echo "OK restored $OLD"
   ;;
-*) echo "Use: prepare | cutover | rollback"; exit 1;;
+*) echo "Use: check | prepare | cutover | rollback"; exit 1;;
 esac

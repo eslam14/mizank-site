@@ -1,0 +1,37 @@
+# Run the independent-Caddy script on the server (check | prepare | cutover | rollback). Manual only.
+name: Mizanik Caddy
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "check | prepare | cutover | rollback"
+        required: true
+        default: check
+concurrency:
+  group: deploy-mizank
+  cancel-in-progress: false
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run on server
+        env:
+          SSHPASS: ${{ secrets.SERVER_PASSWORD }}
+          HOST: ${{ secrets.SERVER_HOST }}
+          USER_NAME: ${{ secrets.SERVER_USER || 'admin' }}
+          ACTION: ${{ github.event.inputs.action }}
+        run: |
+          case "$ACTION" in check|prepare|cutover|rollback) ;; *) echo "bad action"; exit 1;; esac
+          sudo apt-get install -y sshpass >/dev/null
+          OPTS="-o StrictHostKeyChecking=accept-new -o ServerAliveInterval=15 -o ConnectTimeout=25"
+          set +e
+          { sshpass -e scp $OPTS site/mz-caddy.sh "$USER_NAME@$HOST:/tmp/mz-caddy.sh" 2>&1;
+            printf '%s\n' "$SSHPASS" | sshpass -e ssh $OPTS "$USER_NAME@$HOST" "sudo -S -p '' bash /tmp/mz-caddy.sh $ACTION" 2>&1; } > /tmp/out.txt
+          rc=$?
+          set -e
+          echo "--- exit code from last command: $rc"
+          head -c 6000 /tmp/out.txt | sed 's/\r//' | while IFS= read -r line; do echo "::notice::$line"; done
+          echo "::notice::END rc=$rc"
+          cat /tmp/out.txt
